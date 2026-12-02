@@ -1,15 +1,176 @@
-import React,{useState} from 'react';
-import {createRoot} from 'react-dom/client';
-import {Wallet,LayoutDashboard,Table2,CreditCard,Settings,ChevronLeft,ChevronRight,Moon,Sun,PanelLeftClose} from 'lucide-react';
+import { useEffect, useState, type KeyboardEvent } from 'react';
+import { flushSync } from 'react-dom';
+import { createRoot } from 'react-dom/client';
+import { createClient } from '@supabase/supabase-js';
+import {
+  ChevronLeft, ChevronRight, CreditCard, LayoutDashboard, LogOut, Moon,
+  PanelLeftClose, PanelLeftOpen, Plus, RefreshCw, Sun, Table2, Wallet,
+} from 'lucide-react';
+import legacyPage from '../../index.html?raw';
+import { startBudget } from 'virtual:shared-budget';
+import { Button } from './components/ui/button';
 import './style.css';
-const months=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
-const groups=['Renda familiar','Habitação','Saúde','Automóvel','Outras despesas','Lazer','Investimentos e compromissos','Cartões de crédito'];
-const demo=groups.map((name,i)=>({name,accounts:i===0?['Salário']:i===1?['Energia','Água','Internet']:i===7?['Cartão de exemplo']:[]}));
-const money=(v:number)=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-function App(){
-const [year,Y]=useState(new Date().getFullYear()),[month,M]=useState(new Date().getMonth()),[dark,D]=useState(false),[compact,C]=useState(false),[closed,G]=useState<string[]>([]),[values,V]=useState<Record<string,number>>({});
-const value=(g:string,a:string,m:number)=>values[year+'|'+g+'|'+a+'|'+m]??0;
-const totals=(m:number)=>demo.reduce((s,g,i)=>{const v=g.accounts.reduce((t,a)=>t+value(g.name,a,m),0);return [s[0]+(i===0?v:0),s[1]+(i!==0?v:0)]},[0,0]);
-const [income,expense]=totals(month);
-return <div className={'shell '+(dark?'dark ':'')+(compact?'compact':'')}><aside><div className="brand"><Wallet size={25}/>{!compact&&<span>Financeiro<small>CONTROLE PESSOAL</small></span>}</div><button className="nav active"><Table2 size={19}/>{!compact&&'Orçamento'}</button>{[[LayoutDashboard,'Visão geral'],[CreditCard,'Cartões'],[Settings,'Configurações']].map(([Icon,label])=>{const I=Icon as typeof Wallet;return <button className="nav" disabled key={String(label)} title="Em desenvolvimento"><I size={19}/>{!compact&&String(label)}</button>})}<button className="nav collapse" onClick={()=>C(!compact)} aria-label="Alternar menu"><PanelLeftClose size={19}/>{!compact&&'Recolher menu'}</button></aside><main><header><div><small>Financeiro / Planejamento</small><h1>Orçamento anual</h1></div><button className="control" onClick={()=>D(!dark)} aria-label="Alternar tema">{dark?<Sun size={19}/>:<Moon size={19}/>}</button></header><div className="notice">Prévia de interface · dados fictícios, sem conexão com o banco. Alterações não são salvas.</div><section className="toolbar"><div className="year"><button onClick={()=>Y(year-1)} aria-label="Ano anterior"><ChevronLeft/></button><strong>{year}</strong><button onClick={()=>Y(year+1)} aria-label="Próximo ano"><ChevronRight/></button></div><select aria-label="Mês de referência" value={month} onChange={e=>M(+e.target.value)}>{months.map((m,i)=><option key={m} value={i}>{m}</option>)}</select></section><section className="metrics">{[['Receitas previstas',income],['Despesas previstas',expense],['Saldo previsto',income-expense]].map(([n,v])=><article key={String(n)}><small>{n}</small><strong>{money(Number(v))}</strong></article>)}</section><section className="budget"><div className="tabletitle"><h2>Planejamento mensal</h2><small>Edite os valores nas células</small></div><div className="scroll"><table><thead><tr><th>Conta / cartão</th>{months.map((m,i)=><th key={m} className={month===i?'selected':''}>{m}</th>)}</tr></thead><tbody>{demo.map(g=><React.Fragment key={g.name}><tr className="group"><th><button onClick={()=>G(closed.includes(g.name)?closed.filter(x=>x!==g.name):[...closed,g.name])}>{closed.includes(g.name)?'▸':'▾'} {g.name}</button></th>{months.map((m,i)=><td key={m}>{money(g.accounts.reduce((s,a)=>s+value(g.name,a,i),0))}</td>)}</tr>{!closed.includes(g.name)&&g.accounts.map(a=><tr key={a}><th>{a}</th>{months.map((m,i)=>{const k=year+'|'+g.name+'|'+a+'|'+i;return <td key={m} className={month===i?'selected':''}><input aria-label={a+' '+m} type="number" step=".01" value={values[k]??''} placeholder="—" onChange={e=>V({...values,[k]:Number(e.target.value)||0})}/></td>})}</tr>)}</React.Fragment>)}</tbody><tfoot><tr><th>Saldo previsto</th>{months.map((m,i)=>{const [r,d]=totals(i);return <td key={m} className={r-d<0?'negative':''}>{money(r-d)}</td>})}</tr></tfoot></table></div></section></main></div>}
-createRoot(document.getElementById('root')!).render(<App/>);
+
+const legacy = new DOMParser().parseFromString(legacyPage, 'text/html');
+const dialogs = [...legacy.querySelectorAll('dialog')].map(dialog => dialog.outerHTML).join('');
+const dialogMarkup = { __html: dialogs };
+const navigation = [
+  { key: 'summary', title: 'Visão geral', icon: LayoutDashboard },
+  { key: 'budget', title: 'Orçamento anual', icon: Table2 },
+  { key: 'cards', title: 'Cartões de crédito', icon: CreditCard },
+] as const;
+
+type View = typeof navigation[number]['key'];
+
+const url = import.meta.env.VITE_SUPABASE_URL?.trim();
+const publicKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
+const configured = Boolean(url && publicKey?.startsWith('sb_publishable_'));
+let budget: ReturnType<typeof startBudget>;
+
+function moveCell(event: KeyboardEvent<HTMLTableElement>) {
+  const button = event.target;
+  if (!(button instanceof HTMLButtonElement) || !button.matches('.cell')) return;
+  const cell = button.closest('td')!;
+  const row = cell.parentElement as HTMLTableRowElement;
+  let next: Element | null = null;
+
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    const sibling = event.key === 'ArrowLeft' ? cell.previousElementSibling : cell.nextElementSibling;
+    next = sibling?.querySelector('.cell') ?? null;
+  } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+    const visibleRows = Array.from(event.currentTarget.tBodies[0].rows).filter(candidate =>
+      candidate.getClientRects().length > 0 && candidate.querySelector('.cell'),
+    );
+    const offset = event.key === 'ArrowUp' ? -1 : 1;
+    next = visibleRows[visibleRows.indexOf(row) + offset]?.cells[cell.cellIndex]?.querySelector('.cell') ?? null;
+  }
+
+  if (next instanceof HTMLButtonElement) {
+    event.preventDefault();
+    next.focus();
+  }
+}
+
+function App() {
+  const [view, setView] = useState<View>('budget');
+  const [compact, setCompact] = useState(false);
+  const [dark, setDark] = useState(() => {
+    try {
+      const saved = localStorage.getItem('financeiro-v2-theme');
+      if (saved === 'dark' || saved === 'light') return saved === 'dark';
+    } catch {
+      // Keep the operating system preference if browser storage is unavailable.
+    }
+    return matchMedia('(prefers-color-scheme: dark)').matches;
+  });
+  const [signedIn, setSignedIn] = useState(false);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    try {
+      localStorage.setItem('financeiro-v2-theme', dark ? 'dark' : 'light');
+    } catch {
+      // Theme switching is also available for the current session.
+    }
+  }, [dark]);
+
+  useEffect(() => {
+    const workspace = document.getElementById('workspace')!;
+    const observer = new MutationObserver(() => setSignedIn(!workspace.hidden));
+    observer.observe(workspace, { attributes: true, attributeFilter: ['hidden'] });
+    setSignedIn(!workspace.hidden);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div className={`shell ${compact ? 'compact' : ''}`}>
+      <aside className="sidebar">
+        <div className="brand"><Wallet aria-hidden="true" /><span>Meu Financeiro</span></div>
+        {signedIn && (
+          <nav aria-label="Navegação principal">
+            {navigation.map(({ key, title, icon: Icon }) => (
+              <Button key={key} variant="sidebar" title={title} aria-label={title}
+                aria-current={view === key ? 'page' : undefined} onClick={() => setView(key)}>
+                <Icon aria-hidden="true" /><span>{title}</span>
+              </Button>
+            ))}
+          </nav>
+        )}
+        <Button variant="sidebar" className="collapse" aria-label={compact ? 'Expandir menu' : 'Recolher menu'}
+          title={compact ? 'Expandir menu' : 'Recolher menu'} onClick={() => setCompact(!compact)}>
+          {compact ? <PanelLeftOpen /> : <PanelLeftClose />}<span>Recolher menu</span>
+        </Button>
+      </aside>
+      <main className="content">
+        <header className="topbar">
+          <div>
+            <p>Finanças pessoais</p>
+            <h1>{signedIn ? navigation.find(item => item.key === view)?.title : 'Meu Controle Financeiro'}</h1>
+          </div>
+          <div className="flex items-center gap-2">
+            <span id="user-label" className="account-email" />
+            <Button variant="outline" size="icon" aria-label={dark ? 'Ativar modo claro' : 'Ativar modo escuro'}
+              title={dark ? 'Ativar modo claro' : 'Ativar modo escuro'} onClick={() => setDark(!dark)}>
+              {dark ? <Sun /> : <Moon />}
+            </Button>
+            <Button id="logout" variant="outline" size="icon" aria-label="Sair" title="Sair" hidden><LogOut /></Button>
+          </div>
+        </header>
+        <section id="auth-panel" className="auth-panel" aria-labelledby="auth-title">
+          <h2 id="auth-title">Entre na sua conta</h2>
+          {!configured && <p>Configure a conexão com o Supabase para acessar o orçamento.</p>}
+          <form id="login-form" hidden={!configured}>
+            <label>E-mail<input type="email" id="email" autoComplete="username" required /></label>
+            <label>Senha<input type="password" id="password" autoComplete="current-password" minLength={8} required /></label>
+            <div className="actions">
+              <Button type="submit">Entrar</Button>
+              <Button id="signup" variant="outline">Criar minha conta</Button>
+            </div>
+          </form>
+          <p id="auth-message" role="status" hidden={!configured} />
+        </section>
+        <section id="workspace" data-view={view} hidden>
+          <div className="toolbar">
+            <div className="toolbar-controls">
+              <div className="year-control">
+                <Button variant="outline" size="icon" aria-label="Ano anterior" onClick={() => budget.moveYear(-1)}><ChevronLeft /></Button>
+                <label>Ano<select id="year" /></label>
+                <Button variant="outline" size="icon" aria-label="Próximo ano" onClick={() => budget.moveYear(1)}><ChevronRight /></Button>
+              </div>
+              <label>Resumo do mês<select id="month" /></label>
+            </div>
+            <Button id="add"><Plus aria-hidden="true" /> Nova conta ou cartão</Button>
+          </div>
+          <div className="notice">
+            <span id="sync-status" role="status">Carregando orçamento…</span>
+            <Button id="reload-data" variant="outline"><RefreshCw aria-hidden="true" /> Atualizar dados</Button>
+          </div>
+          <section id="metrics" className="metrics" aria-label="Resumo financeiro do mês" />
+          <div className="worksheet">
+            <div className="tableheading">
+              <h2>{view === 'cards' ? 'Faturas por mês' : 'Planejamento mensal'}</h2>
+              <label className="archive-toggle"><input type="checkbox" id="show-hidden" /> Mostrar contas ocultas</label>
+            </div>
+            <div className="archivebar">
+              <p id="archive-message" role="status" />
+              <div className="actions">
+                <Button id="archive-month" variant="outline">Arquivar mês</Button>
+                <label className="archive-toggle"><input type="checkbox" id="show-archived" /> Mostrar meses arquivados</label>
+              </div>
+            </div>
+            <div className="legend"><span className="paid">✓ Pago</span><span>Pendente</span><span className="late">! Atrasado</span><span>— Sem lançamento</span></div>
+            <div className="tablewrap" tabIndex={0} role="region" aria-label="Planilha de planejamento mensal">
+              <table id="budget" aria-label="Orçamento por conta e mês" onKeyDown={moveCell} />
+            </div>
+          </div>
+        </section>
+        <div dangerouslySetInnerHTML={dialogMarkup} />
+        <div id="toast" role="status" />
+      </main>
+    </div>
+  );
+}
+
+const root = createRoot(document.getElementById('root')!);
+flushSync(() => root.render(<App />));
+budget = startBudget(configured ? { createClient: (_url, _key, options) => createClient(url!, publicKey!, options) } : undefined);

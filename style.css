@@ -43,3 +43,5 @@ textarea{font:inherit;padding:10px;border:1px solid #c8d6d4;border-radius:6px;ba
 }
 
 .purchase{flex-wrap:wrap;align-items:center;gap:8px}.purchase>span{flex:1;min-width:140px;overflow-wrap:anywhere}.purchase-actions{display:flex;gap:6px}.purchase-actions button{padding:10px;font-size:12px;min-height:40px}#purchase-edit-error{color:#a52f29;margin-bottom:12px}@media(max-width:600px){.purchase-actions{width:100%;justify-content:flex-end}}
+
+.group-toggle{padding:0;background:transparent;color:inherit;text-align:left;text-transform:uppercase}

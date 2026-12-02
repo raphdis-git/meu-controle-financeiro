@@ -20,7 +20,7 @@ function readable(error){if(error?.message?.includes('REVISION_CONFLICT')||error
 async function saveMutation(action,event){
  if(event?.preventDefault)event.preventDefault();
  if(!loaded||busy||!currentUser)return;
- const before=snapshot(),uid=currentUser.id,wasOpen=$('#editor').open,rowWasOpen=$('#row-editor').open;
+ const before=snapshot(),draftBefore=structuredClone(draft),uid=currentUser.id,wasOpen=$('#editor').open,rowWasOpen=$('#row-editor').open;
  freeze(true);suppressToast=true;lastToast='';
  try{
   action(event);
@@ -33,7 +33,7 @@ async function saveMutation(action,event){
   revision=Number(data);syncMessage('Todas as alterações estão salvas.');
   suppressToast=false;toast(message||'Alterações salvas.');
  }catch(error){
-  if(currentUser?.id===uid){restore(before);if(active)active.row=rows.find(r=>r.id===active.row.id)??active.row;syncMessage(readable(error));if(wasOpen&&!$('#editor').open)$('#editor').showModal();$('#error').textContent=readable(error);if(rowWasOpen){if(!$('#row-editor').open)$('#row-editor').showModal();$('#row-edit-error').textContent=readable(error)}}
+  if(currentUser?.id===uid){restore(before);draft=draftBefore;if(active)active.row=rows.find(r=>r.id===active.row.id)??active.row;syncMessage(readable(error));if(wasOpen&&!$('#editor').open)$('#editor').showModal();$('#error').textContent=readable(error);if(rowWasOpen){if(!$('#row-editor').open)$('#row-editor').showModal();$('#row-edit-error').textContent=readable(error)}}
  }finally{suppressToast=false;freeze(false)}
 }
 const sortAccountsLocally=sortAccounts;
@@ -56,7 +56,7 @@ async function loadBudget(user){
 async function acceptSession(session){
  const user=session?.user||null;
  if(user?.id&&user.id===currentUser?.id)return;
- $('#show-hidden').checked=false;currentUser=user;loaded=false;revision=0;++loadGeneration;
+ $('#show-hidden').checked=false;closedGroups.clear();currentUser=user;loaded=false;revision=0;++loadGeneration;
  document.querySelectorAll('dialog[open]').forEach(d=>d.close());active=null;draft=null;editingRowId=null;
  $('#workspace').hidden=!user;$('#auth-panel').hidden=!!user;$('#logout').hidden=!user;$('#user-label').textContent=user?.email||'';
  restore({rows:initialRows,records:{},archived:[]});

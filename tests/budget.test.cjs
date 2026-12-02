@@ -212,6 +212,15 @@ for(const file of ['app.js','persistence.js'])vm.runInContext(fs.readFileSync(pa
  assert.equal(vm.runInContext('rec(rows.find(r=>r.id===16),8,2026).purchases.length',context),2);
  await vm.runInContext("(async()=>{openEdit(16,10,2026);openPurchaseEdit(0,true);$('#purchase-edit-scope').value='future';$('#purchase-edit-form').onsubmit({preventDefault(){}});await $('#editform').onsubmit({preventDefault(){}});await loadBudget(currentUser)})()",context);
  assert.equal(vm.runInContext('rec(rows.find(r=>r.id===16),0,2027).purchases.length',context),0);
+ // A failed installment save can be retried without dropping the staged future months.
+ await vm.runInContext("(()=>{openEdit(17,11,2028);$('#purchaseTitle').value='Compra em três parcelas';$('#purchaseValue').value='100';$('#parts').value='3';$('#buy').onclick()})()",context);
+ const beforeInstallmentRetry=structuredClone(stored);
+ fail=true;
+ await vm.runInContext("$('#editform').onsubmit({preventDefault(){}})",context);
+ assert.deepEqual(stored,beforeInstallmentRetry);
+ fail=false;
+ await vm.runInContext("$('#editform').onsubmit({preventDefault(){}})",context);
+ assert.deepEqual(['17-2028-11','17-2029-0','17-2029-1'].map(k=>stored.records[k].purchases[0].cents),[3334,3333,3333]);
  await vm.runInContext('acceptSession(null)',context);assert.equal(vm.runInContext('Object.keys(records).length',context),0);
  console.log('PASS: durable roundtrip, payment, archive/reopen, cross-year installments, scoped deletion, failure rollback, conflict handling and logout isolation.');
 })().catch(e=>{console.error(e);process.exitCode=1});

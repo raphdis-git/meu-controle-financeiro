@@ -1,0 +1,20 @@
+# Meu Controle Financeiro 2.0
+
+A interface React utiliza o mesmo documento `public.orcamentos` e a mesma RPC `save_orcamento` da versão publicada. Os lançamentos, regras mensais, exceções, compras, parcelas e históricos mantêm o formato existente. A projeção de um ano futuro é calculada ao consultar a planilha e não grava cópias dos lançamentos recorrentes.
+
+## Desenvolvimento e verificação
+
+Execute na pasta `v2` com Node.js 20 ou superior:
+
+```sh
+npm ci
+npm test
+npm run build
+npm run dev
+```
+
+Para testar autenticação e persistência, copie `.env.example` para `.env.local` e configure a URL e a chave publicável de um projeto Supabase de teste. Esse projeto deve usar o esquema em `../db/schema.sql`. Cadastre a URL da aplicação nas URLs de redirecionamento permitidas pelo Auth. O build lê as variáveis do Vite e o projeto de destino é definido em tempo de compilação. Sem configuração, a interface não abre uma conexão com o Supabase.
+
+## Compatibilidade
+
+O orçamento e os editores usam as regras compartilhadas com a aplicação da raiz. A aba Cartões filtra as linhas da planilha, com os totais do orçamento completo preservados. Mudar a aba, o tema, o ano ou o mês de referência não salva alterações financeiras.
