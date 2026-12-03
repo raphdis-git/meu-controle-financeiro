@@ -1,0 +1,20 @@
+{
+  "name": "Meu Controle Financeiro v2",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
+  "containerEnv": {
+    "VITE_SUPABASE_URL": "https://cxitsxuqxclucwdlwynp.supabase.co",
+    "VITE_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_bu8qGEMLijUsVzwQk0Of4w_30CJ2j-U"
+  },
+  "postCreateCommand": "npm --prefix v2 ci",
+  "postStartCommand": "bash .devcontainer/start-v2.sh",
+  "forwardPorts": [
+    5173
+  ],
+  "portsAttributes": {
+    "5173": {
+      "label": "Meu Controle Financeiro v2",
+      "onAutoForward": "openBrowser",
+      "visibility": "private"
+    }
+  }
+}

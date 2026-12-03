@@ -26,3 +26,7 @@ Ao repetir uma conta ou cobrança de cartão, é possível informar o último m�
 ## Conflito de revisão
 
 Quando outra sessão salva primeiro, a API devolve HTTP 409 com o código `PT409` e a interface pede para atualizar os dados. Para instalações existentes, use a [migração da função de salvamento](../db/migrations/20261203185739_budget_revision_http_conflict.sql) no ambiente de teste. Ela substitui a definição de `save_orcamento`, preservando as permissões, o formato do documento e as linhas existentes. Instalações novas já recebem a função atualizada pelo `db/schema.sql`.
+
+## Testar pelo GitHub
+
+Abra a branch [v2-react no GitHub](https://github.com/raphdis-git/meu-controle-financeiro/tree/v2-react) e escolha **Code → Codespaces → Create codespace on v2-react**. A configuração instala as dependências, inicia o Vite e encaminha a porta 5173 de forma privada. Quando o ambiente estiver pronto, abra **Meu Controle Financeiro v2** na aba **Ports**. Use uma conta de teste e valores fictícios.
