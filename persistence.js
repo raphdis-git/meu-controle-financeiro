@@ -25,13 +25,13 @@ async function saveMutation(action,event){
  try{
   action(event);
   const document=snapshot();
-  if(JSON.stringify(before)===JSON.stringify(document))return;
+  if(JSON.stringify(before)===JSON.stringify(document))return true;
   const message=lastToast;syncMessage('Salvando…');
   const {data,error}=await client.rpc('save_orcamento',{p_document:document,p_revision:revision});
   if(error)throw error;
   if(currentUser?.id!==uid)return;
   revision=Number(data);syncMessage('Todas as alterações estão salvas.');
-  suppressToast=false;toast(message||'Alterações salvas.');
+  suppressToast=false;toast(message||'Alterações salvas.');return true;
  }catch(error){
   if(currentUser?.id===uid){restore(before);draft=draftBefore;if(active)active.row=rows.find(r=>r.id===active.row.id)??active.row;syncMessage(readable(error));if(wasOpen&&!$('#editor').open)$('#editor').showModal();$('#error').textContent=readable(error);if(rowWasOpen){if(!$('#row-editor').open)$('#row-editor').showModal();$('#row-edit-error').textContent=readable(error)}}
  }finally{suppressToast=false;freeze(false)}

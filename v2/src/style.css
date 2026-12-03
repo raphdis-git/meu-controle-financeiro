@@ -150,3 +150,7 @@ dialog .primary, dialog .danger { margin-top: 8px; }
   .account-email { font-size: .8125rem; }
   .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 }
+
+.inline-help { margin-top: 10px; font-size: .875rem; color: var(--muted); }
+button[aria-pressed="true"] { background: var(--selection); }
+input.inline-value { display: block; width: 100%; max-width: 155px; margin-left: auto; text-align: right; }

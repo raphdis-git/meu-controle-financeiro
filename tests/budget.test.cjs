@@ -221,6 +221,23 @@ for(const file of ['app.js','persistence.js'])vm.runInContext(fs.readFileSync(pa
  fail=false;
  await vm.runInContext("$('#editform').onsubmit({preventDefault(){}})",context);
  assert.deepEqual(['17-2028-11','17-2029-0','17-2029-1'].map(k=>stored.records[k].purchases[0].cents),[3334,3333,3333]);
+ // A scheduled ending is inclusive, crosses years, and leaves later stored entries intact.
+ await vm.runInContext("(async()=>{openEdit(6,4,2030);$('#value').value='55';await $('#editform').onsubmit({preventDefault(){}});openEdit(6,11,2029);$('#value').value='80';$('#due').value='2029-12-31';$('#repeat-monthly').checked=true;$('#repeat-end').value='2029-11';await $('#editform').onsubmit({preventDefault(){}})})()",context);
+ assert.equal(stored.records['6-2029-11'],undefined);
+ assert.match(elements['#error'].textContent,/último mês/);
+ await vm.runInContext("(async()=>{$('#repeat-end').value='2030-02';await $('#editform').onsubmit({preventDefault(){}})})()",context);
+ assert.equal(vm.runInContext("rec(rows.find(r=>r.id===6),1,2030).value",context),80);
+ assert.equal(vm.runInContext("rec(rows.find(r=>r.id===6),2,2030).value",context),null);
+ assert.equal(stored.records['6-2030-4'].value,55);
+ await vm.runInContext("(async()=>{openEdit(6,0,2030);$('#repeat-scope').value='future';$('#repeat-end').value='2030-01';await $('#editform').onsubmit({preventDefault(){}})})()",context);
+ assert.equal(vm.runInContext("rec(rows.find(r=>r.id===6),1,2030).value",context),null);
+ assert.equal(stored.records['6-2030-4'].value,55);
+ // Scheduled card charges coexist with purchases and can be extended from a later invoice.
+ await vm.runInContext("(async()=>{openEdit(17,11,2029);$('#purchaseTitle').value='Assinatura anual';$('#purchaseValue').value='20';$('#purchase-fixed').checked=true;$('#purchase-end').value='2030-01';$('#buy').onclick();await $('#editform').onsubmit({preventDefault(){}})})()",context);
+ assert.equal(vm.runInContext("total(rows.find(r=>r.id===17),rec(rows.find(r=>r.id===17),1,2030))",context),0);
+ await vm.runInContext("(async()=>{openEdit(17,0,2030);openPurchaseEdit(0,false);$('#purchase-edit-scope').value='future';$('#purchase-edit-end').value='2030-02';$('#purchase-edit-form').onsubmit({preventDefault(){}});await $('#editform').onsubmit({preventDefault(){}})})()",context);
+ assert.equal(vm.runInContext("total(rows.find(r=>r.id===17),rec(rows.find(r=>r.id===17),1,2030))",context),20);
+ assert.equal(vm.runInContext("total(rows.find(r=>r.id===17),rec(rows.find(r=>r.id===17),2,2030))",context),0);
  await vm.runInContext('acceptSession(null)',context);assert.equal(vm.runInContext('Object.keys(records).length',context),0);
  console.log('PASS: durable roundtrip, payment, archive/reopen, cross-year installments, scoped deletion, failure rollback, conflict handling and logout isolation.');
 })().catch(e=>{console.error(e);process.exitCode=1});

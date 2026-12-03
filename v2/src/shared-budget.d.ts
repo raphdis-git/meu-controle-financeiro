@@ -5,5 +5,5 @@ declare module 'virtual:shared-budget' {
 
   export function startBudget(
     supabase: { createClient: typeof createClient } | undefined,
-  ): { moveYear(step: number): void };
+  ): { moveYear(step: number): void; editCell(button: HTMLButtonElement): boolean };
 }

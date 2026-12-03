@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { createClient } from '@supabase/supabase-js';
 import {
   ChevronLeft, ChevronRight, CreditCard, LayoutDashboard, LogOut, Moon,
-  PanelLeftClose, PanelLeftOpen, Plus, RefreshCw, Sun, Table2, Wallet,
+  PanelLeftClose, PanelLeftOpen, PencilLine, Plus, RefreshCw, Sun, Table2, Wallet,
 } from 'lucide-react';
 import legacyPage from '../../index.html?raw';
 import { startBudget } from 'virtual:shared-budget';
@@ -30,6 +30,10 @@ let budget: ReturnType<typeof startBudget>;
 function moveCell(event: KeyboardEvent<HTMLTableElement>) {
   const button = event.target;
   if (!(button instanceof HTMLButtonElement) || !button.matches('.cell')) return;
+  if (event.key === 'F2' && budget.editCell(button)) {
+    event.preventDefault();
+    return;
+  }
   const cell = button.closest('td')!;
   const row = cell.parentElement as HTMLTableRowElement;
   let next: Element | null = null;
@@ -53,6 +57,7 @@ function moveCell(event: KeyboardEvent<HTMLTableElement>) {
 
 function App() {
   const [view, setView] = useState<View>('budget');
+  const [inlineMode, setInlineMode] = useState(false);
   const [compact, setCompact] = useState(false);
   const [dark, setDark] = useState(() => {
     try {
@@ -149,7 +154,11 @@ function App() {
           <div className="worksheet">
             <div className="tableheading">
               <h2>{view === 'cards' ? 'Faturas por mês' : 'Planejamento mensal'}</h2>
-              <label className="archive-toggle"><input type="checkbox" id="show-hidden" /> Mostrar contas ocultas</label>
+              <div className="actions">
+                {view === 'budget' && <Button variant="outline" aria-pressed={inlineMode}
+                  onClick={() => setInlineMode(!inlineMode)}><PencilLine /> Editar na célula</Button>}
+                <label className="archive-toggle"><input type="checkbox" id="show-hidden" /> Mostrar contas ocultas</label>
+              </div>
             </div>
             <div className="archivebar">
               <p id="archive-message" role="status" />
@@ -158,9 +167,18 @@ function App() {
                 <label className="archive-toggle"><input type="checkbox" id="show-archived" /> Mostrar meses arquivados</label>
               </div>
             </div>
+            <p className="inline-help" id="inline-help" hidden={!inlineMode || view !== 'budget'}>
+              Selecione uma conta e pressione Enter para salvar ou Esc para cancelar. Para editar uma fatura, abra a célula do cartão.
+            </p>
             <div className="legend"><span className="paid">✓ Pago</span><span>Pendente</span><span className="late">! Atrasado</span><span>— Sem lançamento</span></div>
             <div className="tablewrap" tabIndex={0} role="region" aria-label="Planilha de planejamento mensal">
-              <table id="budget" aria-label="Orçamento por conta e mês" onKeyDown={moveCell} />
+              <table id="budget" aria-label="Orçamento por conta e mês" onKeyDown={moveCell} onClickCapture={event => {
+                const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('button.cell') : null;
+                if (view === 'budget' && inlineMode && button && budget.editCell(button)) {
+                  event.preventDefault();
+                  event.stopPropagation();
+                }
+              }} />
             </div>
           </div>
         </section>
