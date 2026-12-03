@@ -23,7 +23,8 @@ begin
  else
   update public.orcamentos set document=p_document,revision=revision+1,updated_at=now() where user_id=auth.uid() and revision=p_revision returning revision into next_revision;
  end if;
- if next_revision is null then raise exception 'REVISION_CONFLICT' using errcode='40001'; end if;
+ -- A stale client revision is an HTTP conflict, not a retryable SQL transaction.
+ if next_revision is null then raise exception 'REVISION_CONFLICT' using errcode='PT409'; end if;
  return next_revision;
 end;
 $$;

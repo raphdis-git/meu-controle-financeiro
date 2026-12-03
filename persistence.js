@@ -16,7 +16,7 @@ function restore(document){
 }
 function freeze(value){busy=value;$('#workspace').inert=value;document.querySelectorAll('dialog').forEach(d=>d.inert=value);$('#logout').disabled=value;document.body.classList.toggle('saving',value)}
 function syncMessage(message){$('#sync-status').textContent=message}
-function readable(error){if(error?.message?.includes('REVISION_CONFLICT')||error?.code==='40001')return 'Outra janela atualizou este orçamento. Clique em Atualizar dados antes de tentar novamente.';return 'Não foi possível salvar. Verifique sua conexão e sessão e tente novamente. Nenhuma alteração foi confirmada.'}
+function readable(error){if(error?.message?.includes('REVISION_CONFLICT')||['40001','PT409'].includes(error?.code))return 'Outra janela atualizou este orçamento. Clique em Atualizar dados antes de tentar novamente.';return 'Não foi possível salvar. Verifique sua conexão e sessão e tente novamente. Nenhuma alteração foi confirmada.'}
 async function saveMutation(action,event){
  if(event?.preventDefault)event.preventDefault();
  if(!loaded||busy||!currentUser)return;
