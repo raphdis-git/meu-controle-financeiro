@@ -10,6 +10,7 @@ import legacyPage from '../../index.html?raw';
 import { startBudget, type BudgetOverview } from 'virtual:shared-budget';
 import { Button } from './components/ui/button';
 import { Dashboard } from './dashboard';
+import { attachAccountNotes } from './account-notes';
 import './style.css';
 
 const legacy = new DOMParser().parseFromString(legacyPage, 'text/html');
@@ -219,3 +220,5 @@ function App() {
 const root = createRoot(document.getElementById('root')!);
 flushSync(() => root.render(<App />));
 budget = startBudget(configured ? { createClient: (_url, _key, options) => createClient(url!, publicKey!, options) } : undefined);
+
+attachAccountNotes(document.querySelector<HTMLTableElement>('#budget')!, id => budget.readNote(id));

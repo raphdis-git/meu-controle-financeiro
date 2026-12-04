@@ -153,6 +153,11 @@ function sharedBudget(): Plugin {
           return {
             editCell,
             readOverview,
+            readNote(id) {
+              if (!currentUser) return;
+              const row = rows.find(row => row.id === id);
+              if (row?.description?.trim()) return {name: row.name, description: row.description};
+            },
             selectMonth(month) {
               $('#month').value = String(month);
               $('#month').onchange();

@@ -19,6 +19,7 @@ declare module 'virtual:shared-budget' {
     moveYear(step: number): void;
     editCell(button: HTMLButtonElement): boolean;
     readOverview(): BudgetOverview;
+    readNote(id: number): { name: string; description: string } | undefined;
     selectMonth(month: number): void;
   };
 }

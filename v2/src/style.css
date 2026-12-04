@@ -248,3 +248,10 @@ input.inline-value { display: block; width: 100%; max-width: 155px; margin-left:
   .auth-illustration { display: none; }
   .topbar { min-height: 52px; }
 }
+
+.account-note-trigger { display: inline-grid; place-items: center; flex: none; width: 23px; height: 23px; border: 1px solid var(--line); border-radius: 50%; background: var(--panel); color: var(--blue); font-size: .82rem; font-weight: 750; }
+.account-note-trigger:hover, .account-note-trigger[aria-expanded="true"] { background: var(--selection); border-color: var(--blue); }
+.account-note { position: fixed; inset: auto; margin: 0; width: min(340px, calc(100vw - 20px)); padding: 12px; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 26px #0d234538; }
+.account-note textarea { display: block; margin-top: 8px; max-height: 40vh; min-height: 0; resize: none; white-space: pre-wrap; font-size: .875rem; }
+.account-note-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; font-size: .8125rem; color: var(--muted); }
+.account-note-actions button { padding: 5px 9px; border-radius: 6px; background: var(--selection); color: var(--text); font-weight: 650; }
