@@ -144,7 +144,7 @@ function App() {
             {!configured && <p>Configure a conexão com o Supabase para acessar o orçamento.</p>}
             <form id="login-form" hidden={!configured}>
               <label>E-mail<input type="email" id="email" autoComplete="username" required /></label>
-              <label>Senha<input type="password" id="password" autoComplete="current-password" minLength={8} required /></label>
+              <label>Senha<input type="password" id="password" autoComplete="current-password" required /></label>
               <Button type="submit">Entrar</Button>
               <Button id="signup" variant="outline">Criar minha conta</Button>
             </form>

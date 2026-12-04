@@ -68,12 +68,20 @@ async function authenticate(signup){
  $('#auth-message').textContent=signup?'Criando conta…':'Entrando…';$('#login-form').inert=true;
  try{
   const credentials={email:$('#email').value.trim(),password:$('#password').value};
-  const {data,error}=signup?await client.auth.signUp({...credentials,options:{emailRedirectTo:location.origin+location.pathname}}):await client.auth.signInWithPassword(credentials);
+  const options=/^https?:$/.test(location.protocol)?{emailRedirectTo:location.origin+location.pathname}:undefined;
+  const {data,error}=signup?await client.auth.signUp({...credentials,options}):await client.auth.signInWithPassword(credentials);
   if(error)throw error;
   $('#password').value='';
   $('#auth-message').textContent=data.session?'':'Confira seu e-mail para confirmar o cadastro. Depois volte aqui e entre.';
   if(data.session)await acceptSession(data.session);
- }catch(error){$('#auth-message').textContent=signup?'Não foi possível criar a conta. Verifique os dados ou tente novamente mais tarde.':'Não foi possível entrar. Confira e-mail, senha e confirmação do cadastro.'}
+ }catch(error){
+  const messages={
+   email_not_confirmed:'Confirme seu cadastro pelo link enviado ao seu e-mail e tente entrar novamente.',
+   invalid_credentials:'E-mail ou senha inválidos. Use uma conta cadastrada nesta prévia.',
+   weak_password:'A senha não atende aos requisitos deste projeto. Escolha uma senha mais forte.'
+  };
+  $('#auth-message').textContent=messages[error?.code]||(error?.status===429?'Muitas tentativas. Aguarde alguns minutos antes de tentar novamente.':error?.name==='AuthRetryableFetchError'?'Não foi possível conectar ao serviço de login. Verifique sua conexão e tente novamente.':signup?'Não foi possível criar a conta. Verifique os dados ou tente novamente mais tarde.':'Não foi possível entrar. Confira e-mail, senha e confirmação do cadastro.');
+ }
  finally{$('#login-form').inert=false}
 }
 $('#login-form').onsubmit=e=>{e.preventDefault();authenticate(false)};
