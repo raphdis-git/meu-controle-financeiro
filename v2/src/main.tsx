@@ -3,12 +3,13 @@ import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { createClient } from '@supabase/supabase-js';
 import {
-  ChevronLeft, ChevronRight, CreditCard, LayoutDashboard, LogOut, Moon,
-  PanelLeftClose, PanelLeftOpen, PencilLine, Plus, RefreshCw, Sun, Table2, Wallet,
+  CalendarDays, ChevronLeft, ChevronRight, CreditCard, LayoutDashboard, LogOut, Moon,
+  PanelLeftClose, PanelLeftOpen, PencilLine, Plus, RefreshCw, SlidersHorizontal, Sun, Table2, Wallet,
 } from 'lucide-react';
 import legacyPage from '../../index.html?raw';
-import { startBudget } from 'virtual:shared-budget';
+import { startBudget, type BudgetOverview } from 'virtual:shared-budget';
 import { Button } from './components/ui/button';
+import { Dashboard } from './dashboard';
 import './style.css';
 
 const legacy = new DOMParser().parseFromString(legacyPage, 'text/html');
@@ -69,6 +70,7 @@ function App() {
     return matchMedia('(prefers-color-scheme: dark)').matches;
   });
   const [signedIn, setSignedIn] = useState(false);
+  const [overview, setOverview] = useState<BudgetOverview>();
 
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
@@ -84,13 +86,19 @@ function App() {
     const observer = new MutationObserver(() => setSignedIn(!workspace.hidden));
     observer.observe(workspace, { attributes: true, attributeFilter: ['hidden'] });
     setSignedIn(!workspace.hidden);
-    return () => observer.disconnect();
+    const metricsObserver = new MutationObserver(() => setOverview(budget.readOverview()));
+    metricsObserver.observe(document.getElementById('metrics')!, { childList: true });
+    if (budget) setOverview(budget.readOverview());
+    return () => {
+      observer.disconnect();
+      metricsObserver.disconnect();
+    };
   }, []);
 
   return (
-    <div className={`shell ${compact ? 'compact' : ''}`}>
+    <div className={`shell ${compact ? 'compact' : ''} ${signedIn ? 'signed-in' : 'signed-out'}`}>
       <aside className="sidebar">
-        <div className="brand"><Wallet aria-hidden="true" /><span>Meu Financeiro</span></div>
+        <div className="brand"><Wallet aria-hidden="true" /><span>Meu Controle<strong>Financeiro</strong></span></div>
         {signedIn && (
           <nav aria-label="Navegação principal">
             {navigation.map(({ key, title, icon: Icon }) => (
@@ -108,11 +116,8 @@ function App() {
       </aside>
       <main className="content">
         <header className="topbar">
-          <div>
-            <p>Finanças pessoais</p>
-            <h1>{signedIn ? navigation.find(item => item.key === view)?.title : 'Meu Controle Financeiro'}</h1>
-          </div>
-          <div className="flex items-center gap-2">
+          <div className="topbar-context"><Wallet size={17} aria-hidden="true" /> Meu Controle Financeiro</div>
+          <div className="topbar-actions">
             <span id="user-label" className="account-email" />
             <Button variant="outline" size="icon" aria-label={dark ? 'Ativar modo claro' : 'Ativar modo escuro'}
               title={dark ? 'Ativar modo claro' : 'Ativar modo escuro'} onClick={() => setDark(!dark)}>
@@ -122,55 +127,69 @@ function App() {
           </div>
         </header>
         <section id="auth-panel" className="auth-panel" aria-labelledby="auth-title">
-          <h2 id="auth-title">Entre na sua conta</h2>
-          {!configured && <p>Configure a conexão com o Supabase para acessar o orçamento.</p>}
-          <form id="login-form" hidden={!configured}>
-            <label>E-mail<input type="email" id="email" autoComplete="username" required /></label>
-            <label>Senha<input type="password" id="password" autoComplete="current-password" minLength={8} required /></label>
-            <div className="actions">
+          <div className="auth-intro">
+            <span className="auth-mark"><Wallet aria-hidden="true" /></span>
+            <h1>Meu Controle<br />Financeiro</h1>
+            <p>Planeje o ano e acompanhe suas contas, pagamentos e cartões.</p>
+            <div className="auth-illustration" aria-hidden="true">
+              <div className="auth-sheet-header"><Table2 size={18} /> Orçamento anual</div>
+              <div className="auth-sheet-grid">
+                <span /><span>JAN</span><span>FEV</span><span>MAR</span>
+                {Array.from({ length: 16 }, (_, index) => <span key={index} />)}
+              </div>
+            </div>
+          </div>
+          <div className="auth-form-panel">
+            <h2 id="auth-title">Entre na sua conta</h2>
+            {!configured && <p>Configure a conexão com o Supabase para acessar o orçamento.</p>}
+            <form id="login-form" hidden={!configured}>
+              <label>E-mail<input type="email" id="email" autoComplete="username" required /></label>
+              <label>Senha<input type="password" id="password" autoComplete="current-password" minLength={8} required /></label>
               <Button type="submit">Entrar</Button>
               <Button id="signup" variant="outline">Criar minha conta</Button>
-            </div>
-          </form>
-          <p id="auth-message" role="status" hidden={!configured} />
+            </form>
+            <p id="auth-message" role="status" hidden={!configured} />
+          </div>
         </section>
         <section id="workspace" data-view={view} hidden>
+          <div className="page-heading">
+            <h1>{navigation.find(item => item.key === view)?.title}</h1>
+            <Button id="add"><Plus aria-hidden="true" /> Nova conta ou cartão</Button>
+          </div>
           <div className="toolbar">
             <div className="toolbar-controls">
               <div className="year-control">
                 <Button variant="outline" size="icon" aria-label="Ano anterior" onClick={() => budget.moveYear(-1)}><ChevronLeft /></Button>
-                <label>Ano<select id="year" /></label>
+                <label><span className="sr-only">Ano</span><select id="year" /></label>
                 <Button variant="outline" size="icon" aria-label="Próximo ano" onClick={() => budget.moveYear(1)}><ChevronRight /></Button>
               </div>
-              <label>Resumo do mês<select id="month" /></label>
+              <label className="month-control"><CalendarDays size={16} aria-hidden="true" /><span className="sr-only">Resumo do mês</span><select id="month" /></label>
             </div>
-            <Button id="add"><Plus aria-hidden="true" /> Nova conta ou cartão</Button>
+            <div className="notice">
+              <span id="sync-status" role="status">Carregando orçamento…</span>
+              <Button id="reload-data" variant="outline"><RefreshCw aria-hidden="true" /> Atualizar dados</Button>
+            </div>
           </div>
-          <div className="notice">
-            <span id="sync-status" role="status">Carregando orçamento…</span>
-            <Button id="reload-data" variant="outline"><RefreshCw aria-hidden="true" /> Atualizar dados</Button>
-          </div>
+          {overview && view !== 'cards' && <Dashboard overview={overview} onMonthChange={month => budget.selectMonth(month)} />}
           <section id="metrics" className="metrics" aria-label="Resumo financeiro do mês" />
           <div className="worksheet">
             <div className="tableheading">
-              <h2>{view === 'cards' ? 'Faturas por mês' : 'Planejamento mensal'}</h2>
+              <h2><Table2 aria-hidden="true" size={19} /> {view === 'cards' ? 'Faturas por mês' : 'Planejamento mensal'}</h2>
               <div className="actions">
                 {view === 'budget' && <Button variant="outline" aria-pressed={inlineMode}
                   onClick={() => setInlineMode(!inlineMode)}><PencilLine /> Editar na célula</Button>}
-                <label className="archive-toggle"><input type="checkbox" id="show-hidden" /> Mostrar contas ocultas</label>
-              </div>
-            </div>
-            <div className="archivebar">
-              <p id="archive-message" role="status" />
-              <div className="actions">
-                <Button id="archive-month" variant="outline">Arquivar mês</Button>
-                <label className="archive-toggle"><input type="checkbox" id="show-archived" /> Mostrar meses arquivados</label>
+                <details className="worksheet-options">
+                  <summary><SlidersHorizontal size={16} aria-hidden="true" /> Exibição</summary>
+                  <div className="worksheet-options-panel">
+                    <label className="archive-toggle"><input type="checkbox" id="show-hidden" /> Mostrar contas ocultas</label>
+                    <label className="archive-toggle"><input type="checkbox" id="show-archived" /> Mostrar meses arquivados</label>
+                  </div>
+                </details>
               </div>
             </div>
             <p className="inline-help" id="inline-help" hidden={!inlineMode || view !== 'budget'}>
-              Selecione uma conta e pressione Enter para salvar ou Esc para cancelar. Para editar uma fatura, abra a célula do cartão.
+              Selecione uma conta. Use Enter para salvar ou Esc para cancelar.
             </p>
-            <div className="legend"><span className="paid">✓ Pago</span><span>Pendente</span><span className="late">! Atrasado</span><span>— Sem lançamento</span></div>
             <div className="tablewrap" tabIndex={0} role="region" aria-label="Planilha de planejamento mensal">
               <table id="budget" aria-label="Orçamento por conta e mês" onKeyDown={moveCell} onClickCapture={event => {
                 const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('button.cell') : null;
@@ -179,6 +198,14 @@ function App() {
                   event.stopPropagation();
                 }
               }} />
+            </div>
+
+            <div className="worksheet-footer">
+              <div className="legend"><span className="paid">✓ Pago</span><span>Pendente</span><span className="late">! Atrasado</span><span>— Sem lançamento</span></div>
+              <div className="archivebar">
+                <p id="archive-message" role="status" />
+                <Button id="archive-month" variant="outline">Arquivar mês</Button>
+              </div>
             </div>
           </div>
         </section>

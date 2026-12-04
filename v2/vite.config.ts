@@ -135,8 +135,28 @@ function sharedBudget(): Plugin {
           document.addEventListener('visibilitychange', rollover);
           setInterval(rollover, 30000);
 
+          function readOverview() {
+            const year = Number($('#year').value);
+            const months = Array.from({length:12}, (_, month) => {
+              let income = 0;
+              const categories = groups.slice(1).map(name => ({name, amount:0}));
+              for (const row of rows) {
+                const amount = total(row, rec(row, month, year));
+                if (row.group === 0) income += amount;
+                else if (categories[row.group - 1]) categories[row.group - 1].amount += amount;
+              }
+              return {income, expenses:categories.reduce((sum, category) => sum + category.amount, 0), categories};
+            });
+            return {year, selectedMonth, months};
+          }
+
           return {
             editCell,
+            readOverview,
+            selectMonth(month) {
+              $('#month').value = String(month);
+              $('#month').onchange();
+            },
             moveYear: step => selectYear(Number($('#year').value) + step),
           };
         }

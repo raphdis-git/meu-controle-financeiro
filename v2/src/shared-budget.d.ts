@@ -3,7 +3,22 @@
 declare module 'virtual:shared-budget' {
   import type { createClient } from '@supabase/supabase-js';
 
+  export interface BudgetOverview {
+    year: number;
+    selectedMonth: number;
+    months: {
+      income: number;
+      expenses: number;
+      categories: { name: string; amount: number }[];
+    }[];
+  }
+
   export function startBudget(
     supabase: { createClient: typeof createClient } | undefined,
-  ): { moveYear(step: number): void; editCell(button: HTMLButtonElement): boolean };
+  ): {
+    moveYear(step: number): void;
+    editCell(button: HTMLButtonElement): boolean;
+    readOverview(): BudgetOverview;
+    selectMonth(month: number): void;
+  };
 }
