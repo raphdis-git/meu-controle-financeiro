@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "node --check ../app.js && node --check ../persistence.js && node --test ../tests/budget.test.cjs"
+    "test": "node --check ../app.js && node --check ../persistence.js && node --test ../tests/budget.test.cjs",
+    "build:pages": "node scripts/build-pages.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.57.4",

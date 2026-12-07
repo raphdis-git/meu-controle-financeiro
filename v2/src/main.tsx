@@ -6,7 +6,7 @@ import {
   CalendarDays, ChevronLeft, ChevronRight, CreditCard, LayoutDashboard, LogOut, Moon,
   PanelLeftClose, PanelLeftOpen, PencilLine, Plus, RefreshCw, SlidersHorizontal, Sun, Table2, Wallet,
 } from 'lucide-react';
-import legacyPage from '../../index.html?raw';
+import legacyPage from '../../legacy.html?raw';
 import { startBudget, type BudgetOverview } from 'virtual:shared-budget';
 import { Button } from './components/ui/button';
 import { Dashboard } from './dashboard';

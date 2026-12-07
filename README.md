@@ -1,5 +1,7 @@
 # Meu Controle Financeiro
 
+O endereço principal do GitHub Pages serve a versão 2.0. Veja as [instruções da v2](v2/README.md). A versão anterior está disponível em [legacy.html](https://raphdis-git.github.io/meu-controle-financeiro/legacy.html). As notas abaixo descrevem a versão anterior e o esquema compartilhado.
+
 Orçamento familiar com meses nas colunas, contas por categoria e cartões separados. Interface aprovada a partir da planilha de Raphael & Aira.
 
 ## Uso

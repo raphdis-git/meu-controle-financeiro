@@ -30,3 +30,7 @@ Quando outra sessão salva primeiro, a API devolve HTTP 409 com o código `PT409
 ## Testar pelo GitHub
 
 Abra a branch [v2-react no GitHub](https://github.com/raphdis-git/meu-controle-financeiro/tree/v2-react) e escolha **Code → Codespaces → Create codespace on v2-react**. A configuração instala as dependências, inicia o Vite e encaminha a porta 5173 de forma privada. Quando o ambiente estiver pronto, abra **Meu Controle Financeiro v2** na aba **Ports**. Use uma conta de teste e valores fictícios.
+
+## Publicar no GitHub Pages
+
+Na pasta `v2`, execute `npm run build:pages`. O comando usa a configuração pública do Supabase definida para a v2 e atualiza o `index.html` na raiz e os arquivos compilados em `web-v2/assets`. Inclua esses arquivos no commit da publicação. O endereço principal serve a v2. A versão anterior está em `legacy.html`, com sua configuração de banco original.
