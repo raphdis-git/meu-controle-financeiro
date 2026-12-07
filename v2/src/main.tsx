@@ -10,6 +10,7 @@ import legacyPage from '../../legacy.html?raw';
 import { startBudget, type BudgetOverview } from 'virtual:shared-budget';
 import { Button } from './components/ui/button';
 import { Dashboard } from './dashboard';
+import { ImportDialog } from './import-dialog';
 import { attachAccountNotes } from './account-notes';
 import './style.css';
 
@@ -155,7 +156,10 @@ function App() {
         <section id="workspace" data-view={view} hidden>
           <div className="page-heading">
             <h1>{navigation.find(item => item.key === view)?.title}</h1>
-            <Button id="add"><Plus aria-hidden="true" /> Nova conta ou cartão</Button>
+            <div className="actions">
+              <ImportDialog getBudget={() => budget} />
+              <Button id="add"><Plus aria-hidden="true" /> Nova conta ou cartão</Button>
+            </div>
           </div>
           <div className="toolbar">
             <div className="toolbar-controls">

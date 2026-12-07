@@ -67,7 +67,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .topbar-context { font-weight: 650; font-size: .9rem; }
 .topbar-context svg { color: var(--blue); }
 .page-heading { justify-content: space-between; flex-wrap: wrap; gap: 14px; margin: 0 0 16px; }
-.page-heading button { background: #1469ce; }
+.page-heading #add { background: #1469ce; }
 h1 { font-size: clamp(1.55rem, 3vw, 2.125rem); font-weight: 750; letter-spacing: -.04em; }
 h2 { font-size: 1.125rem; font-weight: 700; }
 .account-email { font-size: .875rem; color: var(--muted); overflow-wrap: anywhere; }

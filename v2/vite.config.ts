@@ -150,7 +150,59 @@ function sharedBudget(): Plugin {
             return {year, selectedMonth, months};
           }
 
+
+          const importName = name => name.normalize('NFD').replace(/\\p{Diacritic}/gu, '').trim()
+            .toLocaleLowerCase('pt-BR').replace(/\\s+/g, ' ');
+
+          function importPlan(lot) {
+            if (!loaded || busy || !currentUser) throw Error('Atualize os dados do orçamento antes de importar.');
+            const document = snapshot();
+            const importedRows = new Map();
+            let nextId = Math.max(0, ...document.rows.map(row => row.id)) + 1;
+            let accounts = 0, entries = 0, skipped = 0;
+            for (const row of lot.rows) {
+              const keyName = importName(row.name);
+              const isDuplicate = lot.rows.some(other => other.id !== row.id && other.group === row.group && importName(other.name) === keyName);
+              const name = isDuplicate ? row.name + ' · linha ' + row.id : row.name;
+              const matchingName = importName(name);
+              const matches = document.rows.filter(existing => importName(existing.name) === matchingName);
+              if (matches.length) {
+                if (matches.length === 1 && matches[0].group === row.group) importedRows.set(row.id, matches[0]);
+                continue;
+              }
+              const added = {...row, name, id: nextId++};
+              document.rows.push(added);
+              importedRows.set(row.id, added);
+              accounts++;
+            }
+            const archive = new Set(document.archived);
+            for (const entry of lot.entries) {
+              const row = importedRows.get(entry.id);
+              if (!row) { skipped++; continue; }
+              const recordKey = key(row, entry.month, entry.year);
+              if (Object.hasOwn(document.records, recordKey) || exists(row, rec(row, entry.month, entry.year))) {
+                skipped++;
+                continue;
+              }
+              document.records[recordKey] = entry.record;
+              if (row.group !== 0) {
+                archive.delete(entry.year * 12 + entry.month);
+              }
+              entries++;
+            }
+            document.archived = [...archive];
+            const stamp = JSON.stringify([currentUser.id, loadGeneration, revision]);
+            return { document, preview: { stamp, accounts, entries, skipped } };
+          }
+
           return {
+            previewImport: lot => importPlan(lot).preview,
+            async saveImport(lot, stamp) {
+              const proposed = importPlan(lot);
+              if (proposed.preview.stamp !== stamp) throw Error('O orçamento mudou. Revise o lote novamente.');
+              const ok = await saveMutation(() => restore(proposed.document));
+              if (!ok) throw Error($('#sync-status').textContent || 'Não foi possível salvar a importação.');
+            },
             editCell,
             readOverview,
             readNote(id) {
