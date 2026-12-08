@@ -50,7 +50,7 @@ function render(){
  });
  document.querySelectorAll('[data-edit-row]').forEach(b=>b.onclick=()=>openRowEdit(Number(b.dataset.editRow)));document.querySelectorAll('[data-row]').forEach(b=>b.onclick=()=>openEdit(+b.dataset.row,+b.dataset.month,+b.dataset.year));
 }
-function openEdit(id,m,y=Number($('#year').value)){active={row:rows.find(r=>r.id===id),m,y};draft=structuredClone(rec(active.row,m,y));$('#title').textContent=active.row.name;$('#account-description-text').textContent=active.row.description??'';$('#account-description-panel').hidden=!(active.row.description??'').trim();$('#period').textContent=`${months[m]} de ${active.y}`;const card=active.row.group===7;$('#delete-row').textContent=card?'Excluir cartão':'Excluir conta';$('#ordinary').hidden=card;$('#cardarea').hidden=!card;$('#value').value=draft.valueFormula??draft.value??'';previewExpectedValue();$('#entry-description').value=draft.description??'';$('#manual').value=draft.manual??'';$('#due').value=draft.due;$('#status').value=draft.paid?'paid':'open';$('#actual').value=draft.actual??'';$('#paiddate').value=draft.paiddate;$('#purchaseTitle').value='';$('#purchaseValue').value='';$('#parts').value=1;$('#purchase-fixed').checked=false;$('#purchase-end').value='';purchaseRepeatControl();$('#error').textContent='';$('#account-parts').value='1';setupRepeatEditor();updateAccountParts();payment();bill();$('#editor').showModal()}
+function openEdit(id,m,y=Number($('#year').value)){active={row:rows.find(r=>r.id===id),m,y};draft=structuredClone(rec(active.row,m,y));$('#title').textContent=active.row.name;$('#account-description-text').textContent=active.row.description??'';$('#account-description-panel').hidden=!(active.row.description??'').trim();$('#period').textContent=`${months[m]} de ${active.y}`;const card=active.row.group===7;$('#delete-row').textContent=card?'Excluir cartão':'Excluir conta';$('#ordinary').hidden=card;$('#cardarea').hidden=!card;$('#value').value=draft.valueFormula??draft.value??'';previewExpectedValue();$('#entry-description').value=draft.description??'';$('#manual').value=draft.manual??'';$('#due').value=draft.due;$('#status').value=draft.paid?'paid':'open';$('#actual').value=draft.actual??'';$('#paiddate').value=draft.paiddate;$('#purchaseTitle').value='';$('#purchaseValue').value='';$('#parts').value=1;$('#purchase-fixed').checked=false;$('#purchase-end').value='';purchaseRepeatControl();$('#error').textContent='';$('#account-parts').value='1';$('#account-parts-mode').value='total';$('#account-parts-fields').innerHTML='';setupRepeatEditor();updateAccountParts();payment();bill();$('#editor').showModal()}
 function payment(){$('#payment').hidden=$('#status').value!=='paid'}function bill(){if(!active||active.row.group!==7)return;const sum=draft.purchases.reduce((a,b)=>a+b.cents,0)/100;const manual=$('#manual').value;$('#billstats').innerHTML=`Compras registradas: <strong>${fmt(sum)}</strong><br>Total no orçamento: <strong>${fmt(manual===''?sum:Number(manual))}</strong>${manual!==''?`<br>Diferença a conferir: <strong>${fmt(Number(manual)-sum)}</strong>`:''}`;$('#purchases').innerHTML=draft.purchases.map((p,i)=>`<div class="purchase"><span>${esc(p.title)} · ${p.recurring?'Fixa mensal':`${p.part} de ${p.parts}`}</span><strong>${fmt(p.cents/100)}</strong><div class="purchase-actions"><button type="button" class="secondary" data-purchase-edit="${i}" aria-label="Editar ${esc(p.title)}">Editar</button><button type="button" class="secondary" data-purchase-delete="${i}" aria-label="Excluir ${esc(p.title)}">Excluir</button></div></div>`).join('');document.querySelectorAll('[data-purchase-edit]').forEach(b=>b.onclick=()=>openPurchaseEdit(Number(b.dataset.purchaseEdit),false));document.querySelectorAll('[data-purchase-delete]').forEach(b=>b.onclick=()=>openPurchaseEdit(Number(b.dataset.purchaseDelete),true))}
 $('#buy').onclick=()=>{const title=$('#purchaseTitle').value.trim(),v=Number($('#purchaseValue').value),fixed=$('#purchase-fixed').checked,n=fixed?1:Number($('#parts').value);if(!title||!Number.isFinite(v)||v<=0||!Number.isInteger(n)||n<1||n>48){$('#error').textContent='Informe a descrição, o valor e entre 1 e 48 parcelas.';return}const cents=Math.round(v*100);if(cents<n){$('#error').textContent='Cada parcela deve ter pelo menos R$ 0,01.';return}const start=active.y*12+active.m;let end=null;try{if(fixed)end=readEndMonth($('#purchase-end').value,start)}catch(error){$('#error').textContent=error.message;return}const group=crypto.randomUUID();if(fixed){(draft.pendingCardRules??=[]).push({id:group,title,cents,start,end});draft.purchases.push({title,cents,group,recurring:true})}else for(let i=0;i<n;i++){const p={title,cents:Math.floor(cents/n)+(i<cents%n?1:0),part:i+1,parts:n,group,offset:i};if(i===0)draft.purchases.push(p);else(draft.future??=[]).push(p)}$('#purchaseTitle').value='';$('#purchaseValue').value='';$('#purchase-end').value='';$('#error').textContent='';$('#status').value='open';$('#actual').value='';$('#paiddate').value='';payment();bill();toast(fixed?'Cobrança fixa preparada. Salve para repetir todo mês.':'Compra preparada. Salve para confirmar as parcelas.')};
 $('#editform').onsubmit=e=>{e.preventDefault();const card=active.row.group===7;const description=$('#entry-description').value;if(description.length>2000){$('#error').textContent='A descrição deve ter no máximo 2.000 caracteres.';return}draft.description=description;if(!card){let parsed;try{parsed=parseExpectedValue($('#value').value)}catch(error){$('#error').textContent=error.message;previewExpectedValue();return}draft.value=parsed.value;draft.valueFormula=parsed.formula;}draft.manual=$('#manual').value===''?null:Number($('#manual').value);draft.due=$('#due').value;draft.paid=$('#status').value==='paid';const installments=card?[]:prepareAccountInstallments();if(!installments)return;draft.actual=$('#actual').value===''?total(active.row,draft):Number($('#actual').value);draft.paiddate=$('#paiddate').value||(draft.paid?today():'');if(draft.paid&&!exists(active.row,draft)){$('#error').textContent='Informe um valor antes de marcar como pago.';return}const reopened=[];if(!card&&!applyRepeatEdit(reopened))return;for(const plan of installments){
@@ -198,6 +198,7 @@ function updateRepeatEnd(){
 }
 $('#repeat-monthly').onchange=()=>{updateRepeatEnd();updateAccountParts()};
 $('#account-parts').oninput=updateAccountParts;
+$('#account-parts-mode').onchange=updateAccountParts;
 $('#repeat-scope').onchange=updateRepeatEnd;
 function setupRepeatEditor(){
  const rule=recurrenceAt(active.row,active.y*12+active.m);
@@ -212,8 +213,23 @@ function updateAccountParts(){
  const input=$('#account-parts');
  input.disabled=unavailable;
  $('#account-parts-label').hidden=unavailable;
- $('#account-parts-help').hidden=unavailable;
  if(unavailable)input.value='1';
+ const count=Number(input.value);
+ const multiple=!unavailable&&Number.isInteger(count)&&count>=2&&count<=48;
+ const custom=multiple&&$('#account-parts-mode').value==='custom';
+ $('#account-parts-mode-label').hidden=!multiple;
+ $('#account-parts-help').hidden=!multiple;
+ $('#account-parts-help').textContent=custom
+  ?'Informe um valor por parcela ou deixe o campo em branco para usar o valor previsto acima naquele mês.'
+  :'Informe o valor total acima. Ele será dividido entre os meses selecionados.';
+ $('#account-parts-custom').hidden=!custom;
+ if(!custom)return;
+ const start=active.y*12+active.m;
+ $('#account-parts-fields').innerHTML=Array.from({length:count},(_,i)=>{
+  const id='account-part-'+(i+1);
+  const prior=$('#'+id)?.value??'';
+  return `<label>${i+1} de ${count} · ${periodLabel(start+i)}<input id="${id}" type="text" maxlength="500" inputmode="decimal" value="${esc(prior)}" placeholder="Usar valor previsto"></label>`;
+ }).join('');
 }
 function prepareAccountInstallments(){
  const installments=Number($('#account-parts').value);
@@ -222,7 +238,21 @@ function prepareAccountInstallments(){
  if(!Number.isInteger(installments)||installments<2||installments>48)return fail('Informe entre 1 e 48 parcelas.');
  const {row,m,y}=active,start=y*12+m;
  const cents=Math.round((draft.value??0)*100);
- if(!Number.isSafeInteger(cents)||cents<installments)return fail('Informe um valor total de pelo menos R$ 0,01 por parcela.');
+ const custom=$('#account-parts-mode').value==='custom';
+ let amounts;
+ if(custom){
+  try{
+   amounts=Array.from({length:installments},(_,i)=>{
+    const value=$('#account-part-'+(i+1))?.value?.trim();
+    const amount=value?Math.round((parseExpectedValue(value).value??0)*100):cents;
+    if(!Number.isSafeInteger(amount)||amount<1)throw Error('Informe um valor de pelo menos R$ 0,01 para a parcela '+(i+1)+'.');
+    return amount;
+   });
+  }catch(error){return fail(error.message)}
+ }else{
+  if(!Number.isSafeInteger(cents)||cents<installments)return fail('Informe um valor total de pelo menos R$ 0,01 por parcela.');
+  amounts=Array.from({length:installments},(_,i)=>Math.floor(cents/installments)+(i<cents%installments?1:0));
+ }
  if(draft.installment||$('#repeat-monthly').checked||rec(row,m,y).paid)return fail('Use um lançamento sem pagamento ou repetição para criar parcelas.');
  if(draft.due&&!draft.due.startsWith(periodInput(start)+'-'))return fail('Informe o primeiro vencimento dentro do mês selecionado.');
  if(draft.description.length>1985)return fail('Deixe espaço na descrição para a numeração das parcelas.');
@@ -238,7 +268,7 @@ function prepareAccountInstallments(){
   future.push({key:destination,period});
  }
  const entryFor=(offset,period)=>({
-  value:(Math.floor(cents/installments)+(offset<cents%installments?1:0))/100,
+  value:amounts[offset]/100,
   valueFormula:null,
   description:(description?description+' · ':'')+(offset+1)+' de '+installments,
   due:day?recurringDue(period,day):'',
