@@ -238,6 +238,23 @@ for(const file of ['app.js','persistence.js'])vm.runInContext(fs.readFileSync(pa
  await vm.runInContext("(async()=>{openEdit(17,0,2030);openPurchaseEdit(0,false);$('#purchase-edit-scope').value='future';$('#purchase-edit-end').value='2030-02';$('#purchase-edit-form').onsubmit({preventDefault(){}});await $('#editform').onsubmit({preventDefault(){}})})()",context);
  assert.equal(vm.runInContext("total(rows.find(r=>r.id===17),rec(rows.find(r=>r.id===17),1,2030))",context),20);
  assert.equal(vm.runInContext("total(rows.find(r=>r.id===17),rec(rows.find(r=>r.id===17),2,2030))",context),0);
+ // Category headings follow visible accounts, while a collapsed populated group can be reopened.
+ vm.runInContext(`(()=>{
+  const category=4;
+  const categoryRows=rows.filter(row=>row.group===category);
+  const originalHidden=categoryRows.map(row=>row.hidden);
+  const heading='data-toggle-group="4"';
+  categoryRows.forEach(row=>row.hidden=true);
+  $('#show-hidden').checked=false;render();
+  if($('#budget').innerHTML.includes(heading))throw Error('Empty category is visible');
+  $('#show-hidden').checked=true;render();
+  if(!$('#budget').innerHTML.includes(heading))throw Error('Hidden rows did not restore the category');
+  categoryRows.forEach((row,index)=>row.hidden=originalHidden[index]);
+  closedGroups.add(category);render();
+  if(!$('#budget').innerHTML.includes(heading+' aria-expanded="false"'))throw Error('Collapsed populated category disappeared');
+  closedGroups.delete(category);
+  $('#show-hidden').checked=false;render();
+ })()`,context);
  await vm.runInContext('acceptSession(null)',context);assert.equal(vm.runInContext('Object.keys(records).length',context),0);
  console.log('PASS: durable roundtrip, payment, archive/reopen, cross-year installments, scoped deletion, failure rollback, conflict handling and logout isolation.');
 })().catch(e=>{console.error(e);process.exitCode=1});
