@@ -255,6 +255,18 @@ for(const file of ['app.js','persistence.js'])vm.runInContext(fs.readFileSync(pa
   closedGroups.delete(category);
   $('#show-hidden').checked=false;render();
  })()`,context);
+ // Account installments preserve the total in cents, description, and future-month data.
+ await vm.runInContext("(async()=>{openEdit(3,11,2032);$('#value').value='100,01';$('#entry-description').value='Compra';$('#account-parts').value='2';$('#due').value='2032-12-31';await $('#editform').onsubmit({preventDefault(){}})})()",context);
+ const first=stored.records['3-2032-11'],second=stored.records['3-2033-0'];
+ assert.equal(first.value,50.01);assert.equal(second.value,50);
+ assert.equal(first.description,'Compra · 1 de 2');assert.equal(second.description,'Compra · 2 de 2');
+ assert.equal(second.due,'2033-01-31');assert.equal(second.paid,false);
+ const beforeAccountConflict=structuredClone(stored);
+ await vm.runInContext("(async()=>{openEdit(3,10,2032);$('#value').value='50';$('#account-parts').value='2';await $('#editform').onsubmit({preventDefault(){}})})()",context);
+ assert.deepEqual(stored,beforeAccountConflict);
+ assert.match(elements['#error'].textContent,/Já há um lançamento/);
+ await vm.runInContext("openEdit(3,0,2033)",context);
+ assert.equal(elements['#account-parts'].disabled,true);
  await vm.runInContext('acceptSession(null)',context);assert.equal(vm.runInContext('Object.keys(records).length',context),0);
  console.log('PASS: durable roundtrip, payment, archive/reopen, cross-year installments, scoped deletion, failure rollback, conflict handling and logout isolation.');
 })().catch(e=>{console.error(e);process.exitCode=1});
