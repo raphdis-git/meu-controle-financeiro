@@ -191,11 +191,58 @@ function sharedBudget(): Plugin {
               entries++;
             }
             document.archived = [...archive];
-            const stamp = JSON.stringify([currentUser.id, loadGeneration, revision]);
+            const stamp = budgetStamp();
             return { document, preview: { stamp, accounts, entries, skipped } };
           }
 
+
+          function budgetStamp() {
+            return JSON.stringify([currentUser.id, loadGeneration, revision]);
+          }
+
+          function parsePeriod(value) {
+            const match = /^(\\d{4})-(0[1-9]|1[0-2])$/.exec(value);
+            if (!match || Number(match[1]) < 1900 || Number(match[1]) > 2200) {
+              throw Error('Informe um mês inicial e um mês final válidos.');
+            }
+            return Number(match[1]) * 12 + Number(match[2]) - 1;
+          }
+
+          function archivePlan(start, end) {
+            if (!loaded || busy || !currentUser) throw Error('Atualize os dados do orçamento antes de continuar.');
+            const first = parsePeriod(start), last = parsePeriod(end);
+            if (last < first) throw Error('O mês final deve ser igual ou posterior ao inicial.');
+            if (last - first >= 120) throw Error('Selecione até 120 meses de cada vez.');
+            const document = snapshot();
+            const archive = new Set(document.archived);
+            let payments = 0, monthsToArchive = 0, cents = 0;
+            for (let period = first; period <= last; period++) {
+              const month = period % 12, year = Math.floor(period / 12);
+              for (const row of rows) {
+                if (row.group === 0) continue;
+                const entry = rec(row, month, year);
+                if (entry.paid || entry.excluded || !exists(row, entry)) continue;
+                document.records[key(row, month, year)] = { ...entry, paid: true };
+                payments++;
+                cents += Math.round(total(row, entry) * 100);
+              }
+              if (!archive.has(period)) {
+                archive.add(period);
+                monthsToArchive++;
+              }
+            }
+            document.archived = [...archive];
+            return { document, preview: { stamp: budgetStamp(), payments, monthsToArchive, amount: cents / 100 } };
+          }
+
           return {
+            previewArchive: (start, end) => archivePlan(start, end).preview,
+            async archiveRange(start, end, stamp) {
+              const proposed = archivePlan(start, end);
+              if (proposed.preview.stamp !== stamp) throw Error('O orçamento mudou. Confira o período novamente.');
+              const ok = await saveMutation(() => restore(proposed.document));
+              if (!ok) throw Error($('#sync-status').textContent || 'Não foi possível arquivar o período.');
+            },
             previewImport: lot => importPlan(lot).preview,
             async saveImport(lot, stamp) {
               const proposed = importPlan(lot);

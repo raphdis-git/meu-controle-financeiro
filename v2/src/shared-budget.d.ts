@@ -14,12 +14,21 @@ declare module 'virtual:shared-budget' {
     }[];
   }
 
+  export interface ArchivePreview {
+    stamp: string;
+    payments: number;
+    monthsToArchive: number;
+    amount: number;
+  }
+
   export function startBudget(
     supabase: { createClient: typeof createClient } | undefined,
   ): {
     moveYear(step: number): void;
     editCell(button: HTMLButtonElement): boolean;
     readOverview(): BudgetOverview;
+    previewArchive(start: string, end: string): ArchivePreview;
+    archiveRange(start: string, end: string, stamp: string): Promise<void>;
     previewImport(lot: ImportLot): ImportPreview;
     saveImport(lot: ImportLot, stamp: string): Promise<void>;
     readNote(id: number): { name: string; description: string } | undefined;

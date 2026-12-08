@@ -11,6 +11,7 @@ import { startBudget, type BudgetOverview } from 'virtual:shared-budget';
 import { Button } from './components/ui/button';
 import { Dashboard } from './dashboard';
 import { ImportDialog } from './import-dialog';
+import { ArchiveRange } from './archive-range';
 import { attachAccountNotes } from './account-notes';
 import './style.css';
 
@@ -183,6 +184,7 @@ function App() {
               <div className="actions">
                 {view === 'budget' && <Button variant="outline" aria-pressed={inlineMode}
                   onClick={() => setInlineMode(!inlineMode)}><PencilLine /> Editar na célula</Button>}
+                {view === 'budget' && <ArchiveRange getBudget={() => budget} />}
                 <details className="worksheet-options">
                   <summary><SlidersHorizontal size={16} aria-hidden="true" /> Exibição</summary>
                   <div className="worksheet-options-panel">
