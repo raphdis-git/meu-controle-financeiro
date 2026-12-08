@@ -176,7 +176,7 @@ function previewExpectedValue(){
  try{const parsed=parseExpectedValue($('#value').value);output.textContent=parsed.value===null?'':`Resultado: ${fmt(parsed.value)}`;output.classList.remove('invalid')}
  catch(error){output.textContent=error.message;output.classList.add('invalid')}
 }
-$('#value').oninput=previewExpectedValue;
+$('#value').oninput=()=>{previewExpectedValue();fillAccountPartValues()};
 
 function recurrenceAt(row,period){return (row.recurrences||[]).find(rule=>period>=rule.start&&(rule.end===null||period<=rule.end))}
 function recurringDue(period,day){const y=Math.floor(period/12),m=period%12;const last=new Date(y,m+1,0).getDate();return `${y}-${String(m+1).padStart(2,'0')}-${String(Math.min(day,last)).padStart(2,'0')}`}
@@ -215,28 +215,48 @@ function updateAccountParts(){
  $('#account-parts-label').hidden=unavailable;
  if(unavailable)input.value='1';
  const count=Number(input.value);
- const multiple=!unavailable&&Number.isInteger(count)&&count>=2&&count<=48;
+ const multiple=!unavailable&&Number.isInteger(count)&&count>=2&&count<=120;
  const custom=multiple&&$('#account-parts-mode').value==='custom';
  $('#account-value-label').textContent=multiple?(custom?'Valor por parcela (R$)':'Valor total (R$)'):'Valor previsto (R$)';
  $('#account-parts-mode-label').hidden=!multiple;
  $('#account-parts-help').hidden=!multiple;
  $('#account-parts-help').textContent=custom
-  ?'Informe um valor por parcela ou deixe o campo em branco para usar o valor por parcela informado acima.'
+  ?'Os meses começam com o valor por parcela informado acima. Você pode ajustar cada mês.'
   :'Informe o valor total acima. Ele será dividido entre os meses selecionados.';
  $('#account-parts-custom').hidden=!custom;
  if(!custom)return;
  const start=active.y*12+active.m;
- $('#account-parts-fields').innerHTML=Array.from({length:count},(_,i)=>{
-  const id='account-part-'+(i+1);
-  const prior=$('#'+id)?.value??'';
-  return `<label>${i+1} de ${count} · ${periodLabel(start+i)}<input id="${id}" type="text" maxlength="500" inputmode="decimal" value="${esc(prior)}" placeholder="Usar valor por parcela"></label>`;
- }).join('');
+ const overrides=new Map();
+ for(const field of document.querySelectorAll('#account-parts-fields input')){
+  if(field.value&&field.value!==field.defaultValue)overrides.set(field.id,field.value);
+ }
+ $('#account-parts-fields').innerHTML=Array.from({length:count},(_,i)=>
+  `<label>${i+1} de ${count} · ${periodLabel(start+i)}<input id="account-part-${i+1}" type="text" maxlength="500" inputmode="decimal"></label>`
+ ).join('');
+ fillAccountPartValues();
+ for(const [id,value] of overrides){
+  const field=$('#'+id);
+  if(field)field.value=value;
+ }
+}
+function fillAccountPartValues(){
+ if($('#account-parts-custom').hidden)return;
+ let amount='';
+ try{
+  const value=parseExpectedValue($('#value').value).value;
+  if(value!==null)amount=value.toFixed(2).replace('.',',');
+ }catch{ /* The value field already displays the validation error. */ }
+ for(const field of document.querySelectorAll('#account-parts-fields input')){
+  const inherited=!field.value||field.value===field.defaultValue;
+  field.defaultValue=amount;
+  if(inherited)field.value=amount;
+ }
 }
 function prepareAccountInstallments(){
  const installments=Number($('#account-parts').value);
  const fail=message=>{$('#error').textContent=message;return null};
  if(installments===1)return [];
- if(!Number.isInteger(installments)||installments<2||installments>48)return fail('Informe entre 1 e 48 parcelas.');
+ if(!Number.isInteger(installments)||installments<2||installments>120)return fail('Informe entre 1 e 120 parcelas.');
  const {row,m,y}=active,start=y*12+m;
  const cents=Math.round((draft.value??0)*100);
  const custom=$('#account-parts-mode').value==='custom';

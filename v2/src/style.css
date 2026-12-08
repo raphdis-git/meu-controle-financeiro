@@ -256,4 +256,4 @@ input.inline-value { display: block; width: 100%; max-width: 155px; margin-left:
 .account-note-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; font-size: .8125rem; color: var(--muted); }
 .account-note-actions button { padding: 5px 9px; border-radius: 6px; background: var(--selection); color: var(--text); font-weight: 650; }
 
-.account-parts-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); column-gap: 12px; }
+.account-parts-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); column-gap: 12px; max-height: 250px; overflow-y: auto; padding: 0 3px; }
