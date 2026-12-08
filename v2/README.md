@@ -34,3 +34,7 @@ Abra a branch [v2-react no GitHub](https://github.com/raphdis-git/meu-controle-f
 ## Publicar no GitHub Pages
 
 Na pasta `v2`, execute `npm run build:pages`. O comando usa a configuração pública do Supabase definida para a v2 e atualiza o `index.html` na raiz e os arquivos compilados em `web-v2/assets`. Inclua esses arquivos no commit da publicação. O endereço principal serve a v2. A versão anterior está em `legacy.html`, com sua configuração de banco original.
+
+## Importar o orçamento do Excel
+
+Em **Orçamento anual → Importar lote**, selecione a planilha `.xlsx` com a aba **Orçamento Raphael & Aira** ou um lote JSON já preparado. O navegador lê o arquivo e mostra a conferência antes de gravar. A leitura usa os valores salvos no Excel, associa detalhes de cartão quando conciliados e inclui **Divórcio · Casa** e **Divórcio · Empréstimo** quando a aba correspondente está presente. Fórmulas com erro, comentários e abas de credenciais ficam fora. O arquivo original permanece no navegador.
