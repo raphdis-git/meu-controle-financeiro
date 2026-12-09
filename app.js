@@ -351,7 +351,8 @@ function openPurchaseEdit(index,remove){
  $('#purchase-edit-title').textContent=remove?'Excluir compra':'Editar compra';
  $('#purchase-edit-name').value=p.title;$('#purchase-edit-amount').value=p.cents/100;
  $('#purchase-edit-fields').hidden=remove;
- $('#purchase-edit-info').textContent=remove?`Excluir ${p.title}? As outras compras serão preservadas.`:'Informe o valor desta parcela ou cobrança mensal. A quantidade de parcelas será mantida.';
+ $('#purchase-edit-info').textContent=remove?`Excluir ${p.title}? As outras compras serão preservadas.`:p.recurring||p.parts>1?'Informe o valor desta parcela ou cobrança mensal.':'Informe o valor de cada parcela ou mensalidade. As próximas começam na fatura seguinte.';
+ $('#purchase-edit-kind').value='single';$('#purchase-edit-parts').value='2';
  $('#purchase-edit-scope').value='current';$('#purchase-edit-scope-label').hidden=!(p.recurring||p.parts>1);
  const start=active.y*12+active.m;
  const rule=[...(draft.pendingCardRules||[]),...(active.row.cardRecurrences||[])].find(rule=>rule.id===p.group&&rule.start<=start&&(rule.end===null||start<=rule.end));
@@ -361,9 +362,17 @@ function openPurchaseEdit(index,remove){
 }
 function updatePurchaseEditEnd(){
  const purchase=draft?.purchases[purchaseSelection?.index];
- $('#purchase-edit-end-label').hidden=!purchase?.recurring||purchaseSelection.remove||$('#purchase-edit-scope').value!=='future';
+ const convertible=!!purchase&&!purchaseSelection.remove&&!purchase.recurring&&purchase.parts===1;
+ const type=$('#purchase-edit-kind').value;
+ $('#purchase-edit-kind-label').hidden=!convertible;
+ const installments=convertible&&type==='installments';
+ $('#purchase-edit-parts-label').hidden=!installments;
+ $('#purchase-edit-parts').disabled=!installments;
+ const recurring=!!purchase?.recurring&&!purchaseSelection.remove&&$('#purchase-edit-scope').value==='future';
+ $('#purchase-edit-end-label').hidden=!(recurring||convertible&&type==='monthly');
 }
 $('#purchase-edit-scope').onchange=updatePurchaseEditEnd;
+$('#purchase-edit-kind').onchange=updatePurchaseEditEnd;
 $('#purchase-edit-cancel').onclick=()=>$('#purchase-editor').close();
 $('#purchase-edit-form').onsubmit=e=>{
  e.preventDefault();if(!purchaseSelection)return;
@@ -371,12 +380,30 @@ $('#purchase-edit-form').onsubmit=e=>{
  const title=$('#purchase-edit-name').value.trim(),value=Number($('#purchase-edit-amount').value),cents=Math.round(value*100);
  if(!remove&&(!title||!Number.isFinite(value)||!Number.isSafeInteger(cents)||cents<1)){$('#purchase-edit-error').textContent='Informe a descrição e um valor maior que zero.';return}
  const future=$('#purchase-edit-scope').value==='future'&&(p.recurring||p.parts>1);
+ const type=!remove&&!p.recurring&&p.parts===1?$('#purchase-edit-kind').value:'single';
+ const installmentCount=Number($('#purchase-edit-parts').value);
+ if(type==='installments'&&(!Number.isInteger(installmentCount)||installmentCount<2||installmentCount>48)){
+  $('#purchase-edit-error').textContent='Informe entre 2 e 48 parcelas.';return;
+ }
  let end;
- if(future&&p.recurring&&!remove){
+ if(type==='monthly'||future&&p.recurring&&!remove){
   try{end=readEndMonth($('#purchase-edit-end').value,active.y*12+active.m)}catch(error){$('#purchase-edit-error').textContent=error.message;return}
  }
  if(remove){draft.purchases.splice(index,1);if(p.recurring){draft.excludedPurchases??=[];if(!draft.excludedPurchases.includes(p.group))draft.excludedPurchases.push(p.group)}}
  else{if(p.title!==title||p.cents!==cents)delete p.checked;p.title=title;p.cents=cents}
+ if(type==='installments'){
+  p.group=crypto.randomUUID();
+  p.parts=installmentCount;
+  const planned=draft.future??=[];
+  for(let offset=1;offset<installmentCount;offset++){
+   planned.push({title,cents,group:p.group,part:offset+1,parts:installmentCount,offset});
+  }
+ }
+ if(type==='monthly'){
+  p.group=crypto.randomUUID();
+  p.recurring=true;
+  (draft.pendingCardRules??=[]).push({id:p.group,title,cents,start:active.y*12+active.m,end});
+ }
  if(future){
   (draft.purchaseOperations??=[]).push({group:p.group,remove,title,cents,recurring:p.recurring,end});
   if(draft.future)draft.future=draft.future.filter(x=>!remove||x.group!==p.group).map(x=>x.group===p.group?{...x,title,cents}:x);

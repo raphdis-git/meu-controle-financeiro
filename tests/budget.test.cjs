@@ -280,6 +280,24 @@ for(const file of ['app.js','persistence.js'])vm.runInContext(fs.readFileSync(pa
  const initialEntry=Object.entries(stored.records).find(([key])=>key.startsWith(initialAccount.id+'-'))[1];
  assert.equal(initialEntry.value,12.5);
  assert.equal(initialEntry.valueFormula,'=10+2,50');
+ // Editing a one-off card purchase can schedule installments or fixed charges.
+ await vm.runInContext(`(async()=>{
+  openEdit(17,11,2034);$('#purchaseTitle').value='Avulsa';$('#purchaseValue').value='32';$('#buy').onclick();await $('#editform').onsubmit({preventDefault(){}});
+  openEdit(17,11,2034);openPurchaseEdit(0,false);$('#purchase-edit-kind').value='installments';$('#purchase-edit-parts').value='3';
+  $('#purchase-edit-form').onsubmit({preventDefault(){}});await $('#editform').onsubmit({preventDefault(){}});
+ })()`,context);
+ const converted=stored.records['17-2034-11'].purchases[0];
+ assert.equal(converted.parts,3);
+ assert.equal(stored.records['17-2035-0'].purchases[0].group,converted.group);
+ assert.equal(stored.records['17-2035-1'].purchases[0].part,3);
+ assert.equal(stored.records['17-2035-1'].purchases[0].cents,3200);
+ await vm.runInContext(`(async()=>{
+  openEdit(17,3,2035);$('#purchaseTitle').value='Assinatura';$('#purchaseValue').value='25';$('#buy').onclick();await $('#editform').onsubmit({preventDefault(){}});
+  openEdit(17,3,2035);openPurchaseEdit(0,false);$('#purchase-edit-kind').value='monthly';$('#purchase-edit-end').value='2035-05';
+  $('#purchase-edit-form').onsubmit({preventDefault(){}});await $('#editform').onsubmit({preventDefault(){}});
+ })()`,context);
+ assert.equal(vm.runInContext("rec(rows.find(row=>row.id===17),4,2035).purchases[0].cents",context),2500);
+ assert.equal(vm.runInContext("rec(rows.find(row=>row.id===17),5,2035).purchases.length",context),0);
  await vm.runInContext('acceptSession(null)',context);assert.equal(vm.runInContext('Object.keys(records).length',context),0);
  console.log('PASS: durable roundtrip, payment, archive/reopen, cross-year installments, scoped deletion, failure rollback, conflict handling and logout isolation.');
 })().catch(e=>{console.error(e);process.exitCode=1});
