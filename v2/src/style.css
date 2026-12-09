@@ -261,3 +261,12 @@ input.inline-value { display: block; width: 100%; max-width: 155px; margin-left:
 .purchase .purchase-check { margin: 0; }
 .purchase .purchase-check input { width: 18px; height: 18px; }
 #check-bill-status { font-size: .875rem; color: var(--muted); }
+
+#purchases {
+  max-height: min(280px, 38vh);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+  padding-inline: 2px 5px;
+}
+#purchases:empty { display: none; }
