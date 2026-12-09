@@ -17,7 +17,7 @@ Para testar autenticação e persistência, copie `.env.example` para `.env.loca
 
 ## Compatibilidade
 
-O orçamento e os editores usam as regras compartilhadas com a aplicação da raiz. A aba Cartões filtra as linhas da planilha, com os totais do orçamento completo preservados. Mudar a aba, o tema, o ano ou o mês de referência não salva alterações financeiras.
+O orçamento e os editores usam as regras compartilhadas com a aplicação da raiz. As faturas ficam no grupo Cartões de crédito do Orçamento anual. Mudar a aba, o tema, o ano ou o mês de referência não salva alterações financeiras.
 
 Na aba Orçamento anual, ative **Editar na célula** ou pressione **F2** em uma célula de conta. **Enter** salva o valor ou a soma para o mês selecionado. **Esc** ou sair da célula cancela a edição. O formulário de detalhes continua disponível quando o modo de edição na célula está desativado. As faturas continuam no editor de cartões.
 

@@ -140,7 +140,7 @@ tfoot th:first-child { z-index: 3; }
 tfoot tr:first-child > * { bottom: 68px; }
 tfoot tr:nth-child(2) > * { bottom: 34px; }
 tfoot tr:last-child > * { background: var(--selection) !important; font-weight: 750; }
-[data-view="summary"] .worksheet, [data-view="cards"] tr[data-category]:not([data-category="7"]) { display: none; }
+[data-view="summary"] .worksheet { display: none; }
 .auth-panel { display: grid; grid-template-columns: 1.1fr 1fr; max-width: 880px; margin: clamp(25px, 9vh, 100px) auto; overflow: hidden; }
 .auth-intro { color: #fff; background: linear-gradient(145deg, #0b2147, #154d92); padding: clamp(24px, 5vw, 54px); }
 .auth-intro h1 { font-size: clamp(2rem, 4vw, 3.25rem); line-height: 1.05; margin-top: 20px; }

@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { createClient } from '@supabase/supabase-js';
 import {
-  CalendarDays, ChevronLeft, ChevronRight, CreditCard, LayoutDashboard, LogOut, Moon,
+  CalendarDays, ChevronLeft, ChevronRight, LayoutDashboard, LogOut, Moon,
   PanelLeftClose, PanelLeftOpen, PencilLine, Plus, RefreshCw, SlidersHorizontal, Sun, Table2, Wallet,
 } from 'lucide-react';
 import legacyPage from '../../legacy.html?raw';
@@ -21,7 +21,6 @@ const dialogMarkup = { __html: dialogs };
 const navigation = [
   { key: 'summary', title: 'Visão geral', icon: LayoutDashboard },
   { key: 'budget', title: 'Orçamento anual', icon: Table2 },
-  { key: 'cards', title: 'Cartões de crédito', icon: CreditCard },
 ] as const;
 
 type View = typeof navigation[number]['key'];
@@ -176,11 +175,11 @@ function App() {
               <Button id="reload-data" variant="outline"><RefreshCw aria-hidden="true" /> Atualizar dados</Button>
             </div>
           </div>
-          {overview && view !== 'cards' && <Dashboard overview={overview} onMonthChange={month => budget.selectMonth(month)} />}
+          {overview && <Dashboard overview={overview} onMonthChange={month => budget.selectMonth(month)} />}
           <section id="metrics" className="metrics" aria-label="Resumo financeiro do mês" />
           <div className="worksheet">
             <div className="tableheading">
-              <h2><Table2 aria-hidden="true" size={19} /> {view === 'cards' ? 'Faturas por mês' : 'Planejamento mensal'}</h2>
+              <h2><Table2 aria-hidden="true" size={19} /> Planejamento mensal</h2>
               <div className="actions">
                 {view === 'budget' && <Button variant="outline" aria-pressed={inlineMode}
                   onClick={() => setInlineMode(!inlineMode)}><PencilLine /> Editar na célula</Button>}
