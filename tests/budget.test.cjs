@@ -207,10 +207,10 @@ for(const file of ['app.js','persistence.js'])vm.runInContext(fs.readFileSync(pa
  await vm.runInContext("(async()=>{openEdit(16,9,2026);openPurchaseEdit(draft.purchases.findIndex(p=>p.recurring),true);$('#purchase-edit-form').onsubmit({preventDefault(){}});await $('#editform').onsubmit({preventDefault(){}});await loadBudget(currentUser)})()",context);
  assert.equal(vm.runInContext('rec(rows.find(r=>r.id===16),9,2026).purchases.some(p=>p.recurring)',context),false);
  assert.equal(vm.runInContext('rec(rows.find(r=>r.id===16),10,2026).purchases.some(p=>p.recurring)',context),true);
- await vm.runInContext("(async()=>{openEdit(16,9,2026);openPurchaseEdit(0,true);$('#purchase-edit-scope').value='future';$('#purchase-edit-form').onsubmit({preventDefault(){}});await $('#editform').onsubmit({preventDefault(){}})})()",context);
+ await vm.runInContext("(async()=>{openEdit(16,9,2026);openPurchaseEdit(0,true);$('#purchase-edit-form').onsubmit({submitter:{id:'purchase-delete-future'},preventDefault(){}});await $('#editform').onsubmit({preventDefault(){}})})()",context);
  assert.equal(vm.runInContext('rec(rows.find(r=>r.id===16),10,2026).purchases.some(p=>!p.recurring)',context),false);
  assert.equal(vm.runInContext('rec(rows.find(r=>r.id===16),8,2026).purchases.length',context),2);
- await vm.runInContext("(async()=>{openEdit(16,10,2026);openPurchaseEdit(0,true);$('#purchase-edit-scope').value='future';$('#purchase-edit-form').onsubmit({preventDefault(){}});await $('#editform').onsubmit({preventDefault(){}});await loadBudget(currentUser)})()",context);
+ await vm.runInContext("(async()=>{openEdit(16,10,2026);openPurchaseEdit(0,true);$('#purchase-edit-form').onsubmit({submitter:{id:'purchase-delete-future'},preventDefault(){}});await $('#editform').onsubmit({preventDefault(){}});await loadBudget(currentUser)})()",context);
  assert.equal(vm.runInContext('rec(rows.find(r=>r.id===16),0,2027).purchases.length',context),0);
  // A failed installment save can be retried without dropping the staged future months.
  await vm.runInContext("(()=>{openEdit(17,11,2028);$('#purchaseTitle').value='Compra em três parcelas';$('#purchaseValue').value='100';$('#parts').value='3';$('#buy').onclick()})()",context);

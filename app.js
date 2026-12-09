@@ -355,11 +355,13 @@ function openPurchaseEdit(index,remove){
  $('#purchase-edit-fields').hidden=remove;
  $('#purchase-edit-info').textContent=remove?`Excluir ${p.title}? As outras compras serão preservadas.`:p.recurring||p.parts>1?'Informe o valor desta parcela ou cobrança mensal.':'Informe o valor de cada parcela ou mensalidade. As próximas começam na fatura seguinte.';
  $('#purchase-edit-kind').value='single';$('#purchase-edit-parts').value='2';
- $('#purchase-edit-scope').value='current';$('#purchase-edit-scope-label').hidden=!(p.recurring||p.parts>1);
+ $('#purchase-edit-scope').value='current';$('#purchase-edit-scope-label').hidden=remove||!(p.recurring||p.parts>1);
  const start=active.y*12+active.m;
  const rule=[...(draft.pendingCardRules||[]),...(active.row.cardRecurrences||[])].find(rule=>rule.id===p.group&&rule.start<=start&&(rule.end===null||start<=rule.end));
  $('#purchase-edit-end').value=periodInput(rule?.end);updatePurchaseEditEnd();
- $('#purchase-edit-error').textContent='';$('#purchase-edit-submit').textContent=remove?'Excluir compra':'Aplicar alteração';
+ $('#purchase-edit-error').textContent='';$('#purchase-edit-submit').textContent=remove?'Excluir somente esta':'Aplicar alteração';
+ $('#purchase-edit-submit').formNoValidate=remove;
+ $('#purchase-delete-future').hidden=!remove||!(p.recurring||p.parts>p.part);
  $('#purchase-editor').showModal();
 }
 function updatePurchaseEditEnd(){
@@ -381,7 +383,9 @@ $('#purchase-edit-form').onsubmit=e=>{
  const {index,remove}=purchaseSelection,p=draft.purchases[index];if(!p)return;
  const title=$('#purchase-edit-name').value.trim(),value=Number($('#purchase-edit-amount').value),cents=Math.round(value*100);
  if(!remove&&(!title||!Number.isFinite(value)||!Number.isSafeInteger(cents)||cents<1)){$('#purchase-edit-error').textContent='Informe a descrição e um valor maior que zero.';return}
- const future=$('#purchase-edit-scope').value==='future'&&(p.recurring||p.parts>1);
+ const future=remove
+  ?e.submitter?.id==='purchase-delete-future'&&(p.recurring||p.parts>p.part)
+  :$('#purchase-edit-scope').value==='future'&&(p.recurring||p.parts>1);
  const type=!remove&&!p.recurring&&p.parts===1?$('#purchase-edit-kind').value:'single';
  const installmentCount=Number($('#purchase-edit-parts').value);
  if(type==='installments'&&(!Number.isInteger(installmentCount)||installmentCount<2||installmentCount>48)){
@@ -417,7 +421,7 @@ function applyPurchaseOperations(){
  for(const op of draft.purchaseOperations||[]){
   for(const [k,c] of Object.entries(records)){
    const [id,y,m]=k.split('-').map(Number),period=y*12+m;
-   if(id!==row.id||period<=cutoff||op.recurring&&(c.paid||op.end!=null&&period>op.end))continue;
+   if(id!==row.id||period<=cutoff||c.paid&&(op.remove||op.recurring)||op.recurring&&op.end!=null&&period>op.end)continue;
    c.purchases=c.purchases.filter(p=>!op.remove||p.group!==op.group).map(p=>p.group===op.group?{...p,title:op.title,cents:op.cents,checked:p.title===op.title&&p.cents===op.cents&&p.checked}:p);
   }
   const next=[];
