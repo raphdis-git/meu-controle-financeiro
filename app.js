@@ -11,7 +11,8 @@ function key(r,m,y=$('#year').value){return `${r.id}-${y}-${m}`}function blank()
  if(r.group!==7&&c.value===null&&c.purchases.length)c.value=c.purchases.reduce((sum,p)=>sum+p.cents,0)/100;
  return c;
 }
-function total(r,c){return r.group===7?(c.manual!==null?c.manual:c.purchases.reduce((a,b)=>a+b.cents,0)/100):c.value??0}function exists(r,c){return r.group===7?c.manual!==null||c.purchases.length>0:c.value!==null}function today(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}let suppressToast=false,lastToast='';function toast(t){if(suppressToast){lastToast=t;return}$('#toast').textContent=t;$('#toast').style.display='block';setTimeout(()=>$('#toast').style.display='none',2400)}
+function purchaseCents(purchases){return purchases.reduce((sum,purchase)=>sum+purchase.cents,0)}
+function total(r,c){return r.group===7?(c.manual!==null&&!c.usePurchaseSum?c.manual:purchaseCents(c.purchases)/100):c.value??0}function exists(r,c){return r.group===7?c.manual!==null||c.purchases.length>0:c.value!==null}function today(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}let suppressToast=false,lastToast='';function toast(t){if(suppressToast){lastToast=t;return}$('#toast').textContent=t;$('#toast').style.display='block';setTimeout(()=>$('#toast').style.display='none',2400)}
 const currentYear=new Date().getFullYear();$('#year').innerHTML=Array.from({length:8},(_,i)=>currentYear-2+i).map(y=>`<option>${y}</option>`).join('');$('#year').value=String(currentYear);
 $('#month').innerHTML=months.map((m,i)=>`<option value="${i}">${m}</option>`).join('');$('#month').value=selectedMonth;$('#group').innerHTML=groups.map((g,i)=>`<option value="${i}">${g}</option>`).join('');
 function periodLabel(p){return `${months[p%12]} de ${Math.floor(p/12)}`}
@@ -50,18 +51,44 @@ function render(){
  });
  document.querySelectorAll('[data-edit-row]').forEach(b=>b.onclick=()=>openRowEdit(Number(b.dataset.editRow)));document.querySelectorAll('[data-row]').forEach(b=>b.onclick=()=>openEdit(+b.dataset.row,+b.dataset.month,+b.dataset.year));
 }
-function openEdit(id,m,y=Number($('#year').value)){active={row:rows.find(r=>r.id===id),m,y};draft=structuredClone(rec(active.row,m,y));$('#title').textContent=active.row.name;$('#account-description-text').textContent=active.row.description??'';$('#account-description-panel').hidden=!(active.row.description??'').trim();$('#period').textContent=`${months[m]} de ${active.y}`;const card=active.row.group===7;$('#delete-row').textContent=card?'Excluir cartão':'Excluir conta';$('#ordinary').hidden=card;$('#cardarea').hidden=!card;$('#value').value=draft.valueFormula??draft.value??'';previewExpectedValue();$('#entry-description').value=draft.description??'';$('#manual').value=draft.manual??'';$('#due').value=draft.due;$('#status').value=draft.paid?'paid':'open';$('#actual').value=draft.actual??'';$('#paiddate').value=draft.paiddate;$('#purchaseTitle').value='';$('#purchaseValue').value='';$('#parts').value=1;$('#purchase-fixed').checked=false;$('#purchase-end').value='';purchaseRepeatControl();$('#error').textContent='';$('#account-parts').value='1';$('#account-parts-mode').value='custom';$('#account-parts-fields').innerHTML='';setupRepeatEditor();updateAccountParts();payment();bill();$('#editor').showModal()}
-function payment(){$('#payment').hidden=$('#status').value!=='paid'}function bill(){if(!active||active.row.group!==7)return;const sum=draft.purchases.reduce((a,b)=>a+b.cents,0)/100;const manual=$('#manual').value;$('#billstats').innerHTML=`Compras registradas: <strong>${fmt(sum)}</strong><br>Total no orçamento: <strong>${fmt(manual===''?sum:Number(manual))}</strong>${manual!==''?`<br>Diferença a conferir: <strong>${fmt(Number(manual)-sum)}</strong>`:''}`;$('#purchases').innerHTML=draft.purchases.map((p,i)=>`<div class="purchase"><span>${esc(p.title)} · ${p.recurring?'Fixa mensal':`${p.part} de ${p.parts}`}</span><strong>${fmt(p.cents/100)}</strong><div class="purchase-actions"><button type="button" class="secondary" data-purchase-edit="${i}" aria-label="Editar ${esc(p.title)}">Editar</button><button type="button" class="secondary" data-purchase-delete="${i}" aria-label="Excluir ${esc(p.title)}">Excluir</button></div></div>`).join('');document.querySelectorAll('[data-purchase-edit]').forEach(b=>b.onclick=()=>openPurchaseEdit(Number(b.dataset.purchaseEdit),false));document.querySelectorAll('[data-purchase-delete]').forEach(b=>b.onclick=()=>openPurchaseEdit(Number(b.dataset.purchaseDelete),true))}
+function openEdit(id,m,y=Number($('#year').value)){active={row:rows.find(r=>r.id===id),m,y};draft=structuredClone(rec(active.row,m,y));$('#title').textContent=active.row.name;$('#account-description-text').textContent=active.row.description??'';$('#account-description-panel').hidden=!(active.row.description??'').trim();$('#period').textContent=`${months[m]} de ${active.y}`;const card=active.row.group===7;$('#delete-row').textContent=card?'Excluir cartão':'Excluir conta';$('#ordinary').hidden=card;$('#cardarea').hidden=!card;$('#value').value=draft.valueFormula??draft.value??'';previewExpectedValue();$('#entry-description').value=draft.description??'';$('#manual').value=draft.manual??'';$('#use-purchase-sum').checked=!!draft.usePurchaseSum;checkingBill=false;$('#due').value=draft.due;$('#status').value=draft.paid?'paid':'open';$('#actual').value=draft.actual??'';$('#paiddate').value=draft.paiddate;$('#purchaseTitle').value='';$('#purchaseValue').value='';$('#parts').value=1;$('#purchase-fixed').checked=false;$('#purchase-end').value='';purchaseRepeatControl();$('#error').textContent='';$('#account-parts').value='1';$('#account-parts-mode').value='custom';$('#account-parts-fields').innerHTML='';setupRepeatEditor();updateAccountParts();payment();bill();$('#editor').showModal()}
+function payment(){$('#payment').hidden=$('#status').value!=='paid'}let checkingBill=false;
+function billSummary(){
+ const cents=purchaseCents(draft.purchases),manual=$('#manual').value;
+ const useSum=manual===''||$('#use-purchase-sum').checked;
+ $('#billstats').innerHTML=`Compras registradas: <strong>${fmt(cents/100)}</strong><br>Total no orçamento: <strong>${fmt(useSum?cents/100:Number(manual))}</strong>${manual!==''?`<br>Diferença a conferir: <strong>${fmt((Math.round(Number(manual)*100)-cents)/100)}</strong>`:''}`;
+ const checked=draft.purchases.filter(purchase=>purchase.checked);
+ $('#check-bill-status').textContent=checkingBill?`${checked.length} de ${draft.purchases.length} conferidas · ${fmt(purchaseCents(checked)/100)}`:'';
+}
+function bill(){
+ if(!active||active.row.group!==7)return;
+ billSummary();
+ $('#check-bill').setAttribute('aria-pressed',String(checkingBill));
+ $('#purchases').innerHTML=draft.purchases.map((p,i)=>`<div class="purchase">${checkingBill?`<label class="archive-toggle purchase-check"><input type="checkbox" data-purchase-check="${i}" ${p.checked?'checked':''}><span class="sr-only">Conferir ${esc(p.title)}</span></label>`:''}<span>${esc(p.title)} · ${p.recurring?'Fixa mensal':`${p.part} de ${p.parts}`}</span><strong>${fmt(p.cents/100)}</strong><div class="purchase-actions"><button type="button" class="secondary" data-purchase-edit="${i}" aria-label="Editar ${esc(p.title)}">Editar</button><button type="button" class="secondary" data-purchase-delete="${i}" aria-label="Excluir ${esc(p.title)}">Excluir</button></div></div>`).join('');
+ document.querySelectorAll('[data-purchase-edit]').forEach(b=>b.onclick=()=>openPurchaseEdit(Number(b.dataset.purchaseEdit),false));
+ document.querySelectorAll('[data-purchase-delete]').forEach(b=>b.onclick=()=>openPurchaseEdit(Number(b.dataset.purchaseDelete),true));
+ document.querySelectorAll('[data-purchase-check]').forEach(input=>input.onchange=()=>{draft.purchases[Number(input.dataset.purchaseCheck)].checked=input.checked;billSummary()});
+}
+$('#check-bill').onclick=()=>{checkingBill=!checkingBill;bill()};
+$('#use-purchase-sum').onchange=billSummary;
 $('#buy').onclick=()=>{const title=$('#purchaseTitle').value.trim(),v=Number($('#purchaseValue').value),fixed=$('#purchase-fixed').checked,n=fixed?1:Number($('#parts').value);if(!title||!Number.isFinite(v)||v<=0||!Number.isInteger(n)||n<1||n>48){$('#error').textContent='Informe a descrição, o valor e entre 1 e 48 parcelas.';return}const cents=Math.round(v*100);if(cents<n){$('#error').textContent='Cada parcela deve ter pelo menos R$ 0,01.';return}const start=active.y*12+active.m;let end=null;try{if(fixed)end=readEndMonth($('#purchase-end').value,start)}catch(error){$('#error').textContent=error.message;return}const group=crypto.randomUUID();if(fixed){(draft.pendingCardRules??=[]).push({id:group,title,cents,start,end});draft.purchases.push({title,cents,group,recurring:true})}else for(let i=0;i<n;i++){const p={title,cents:Math.floor(cents/n)+(i<cents%n?1:0),part:i+1,parts:n,group,offset:i};if(i===0)draft.purchases.push(p);else(draft.future??=[]).push(p)}$('#purchaseTitle').value='';$('#purchaseValue').value='';$('#purchase-end').value='';$('#error').textContent='';$('#status').value='open';$('#actual').value='';$('#paiddate').value='';payment();bill();toast(fixed?'Cobrança fixa preparada. Salve para repetir todo mês.':'Compra preparada. Salve para confirmar as parcelas.')};
-$('#editform').onsubmit=e=>{e.preventDefault();const card=active.row.group===7;const description=$('#entry-description').value;if(description.length>2000){$('#error').textContent='A descrição deve ter no máximo 2.000 caracteres.';return}draft.description=description;if(!card){let parsed;try{parsed=parseExpectedValue($('#value').value)}catch(error){$('#error').textContent=error.message;previewExpectedValue();return}draft.value=parsed.value;draft.valueFormula=parsed.formula;}draft.manual=$('#manual').value===''?null:Number($('#manual').value);draft.due=$('#due').value;draft.paid=$('#status').value==='paid';const installments=card?[]:prepareAccountInstallments();if(!installments)return;draft.actual=$('#actual').value===''?total(active.row,draft):Number($('#actual').value);draft.paiddate=$('#paiddate').value||(draft.paid?today():'');if(draft.paid&&!exists(active.row,draft)){$('#error').textContent='Informe um valor antes de marcar como pago.';return}const reopened=[];if(!card&&!applyRepeatEdit(reopened))return;for(const plan of installments){
+$('#editform').onsubmit=e=>{e.preventDefault();const card=active.row.group===7;const description=$('#entry-description').value;if(description.length>2000){$('#error').textContent='A descrição deve ter no máximo 2.000 caracteres.';return}draft.description=description;if(!card){let parsed;try{parsed=parseExpectedValue($('#value').value)}catch(error){$('#error').textContent=error.message;previewExpectedValue();return}draft.value=parsed.value;draft.valueFormula=parsed.formula;}draft.manual=$('#manual').value===''?null:Number($('#manual').value);if(card&&$('#use-purchase-sum').checked)draft.usePurchaseSum=true;else if(card)delete draft.usePurchaseSum;draft.due=$('#due').value;draft.paid=$('#status').value==='paid';const installments=card?[]:prepareAccountInstallments();if(!installments)return;draft.actual=$('#actual').value===''?total(active.row,draft):Number($('#actual').value);draft.paiddate=$('#paiddate').value||(draft.paid?today():'');if(draft.paid&&!exists(active.row,draft)){$('#error').textContent='Informe um valor antes de marcar como pago.';return}const reopened=[];if(!card&&!applyRepeatEdit(reopened))return;for(const plan of installments){
  records[plan.key]=plan.entry;
  if(active.row.group!==0&&archived.delete(plan.period))reopened.push(plan.period);
  const year=Math.floor(plan.period/12);
  if(!Array.from($('#year').options).some(option=>Number(option.value)===year))$('#year').add(new Option(String(year),String(year)));
 }for(const p of draft.future||[]){const absolute=active.m+p.offset,y=active.y+Math.floor(absolute/12),m=absolute%12,k=key(active.row,m,String(y)),c=structuredClone(records[k]||blank());c.purchases.push(p);c.paid=false;c.actual=null;c.paiddate='';records[k]=c;if(archived.delete(y*12+m))reopened.push(y*12+m);if(!Array.from($('#year').options).some(o=>Number(o.value)===y))$('#year').add(new Option(String(y),String(y)))}delete draft.future;for(const rule of draft.pendingCardRules||[]){active.row.cardRecurrences??=[];if(!active.row.cardRecurrences.some(r=>r.id===rule.id))active.row.cardRecurrences.push(structuredClone(rule))}applyPurchaseOperations();const savedDraft=structuredClone(draft);delete savedDraft.pendingCardRules;delete savedDraft.purchaseOperations;records[key(active.row,active.m,active.y)]=savedDraft;if(!draft.paid&&exists(active.row,draft)&&archived.delete(active.y*12+active.m))reopened.push(active.y*12+active.m);reopenRecurringMonths(active.row,reopened);$('#editor').close();render();toast(reopened.length?'Meses reabertos por novas pendências: '+reopened.map(periodLabel).join(', '):'Orçamento atualizado.')};
-$('#status').onchange=payment;$('#manual').oninput=bill;$('#close').onclick=()=>$('#editor').close();$('#year').onchange=render;$('#month').onchange=()=>{selectedMonth=Number($('#month').value);render()};$('#add').onclick=()=>{$('#new-error').textContent='';$('#new').showModal()};$('#cancelnew').onclick=()=>$('#new').close();$('#newform').onsubmit=e=>{
+$('#status').onchange=payment;$('#manual').oninput=billSummary;$('#close').onclick=()=>$('#editor').close();$('#year').onchange=render;$('#month').onchange=()=>{selectedMonth=Number($('#month').value);render()};$('#add').onclick=()=>{$('#new-error').textContent='';$('#new-period').textContent='O valor inicial será lançado em '+periodLabel(Number($('#year').value)*12+selectedMonth)+'.';$('#new').showModal()};$('#cancelnew').onclick=()=>$('#new').close();$('#newform').onsubmit=e=>{
  e.preventDefault();const name=$('#newname').value.trim();if(!name)return;
- rows.push({id:Math.max(0,...rows.map(r=>r.id))+1,name,group:Number($('#group').value)});
+ const row={id:Math.max(0,...rows.map(r=>r.id))+1,name,group:Number($('#group').value)};
+ let initial;
+ try{initial=parseExpectedValue($('#new-value').value)}catch(error){$('#new-error').textContent=error.message;return}
+ rows.push(row);
+ if(initial.value!==null){
+  const year=Number($('#year').value);
+  records[key(row,selectedMonth,year)]={...blank(),value:row.group===7?null:initial.value,manual:row.group===7?initial.value:null,valueFormula:initial.formula};
+  if(row.group!==0)archived.delete(year*12+selectedMonth);
+ }
  $('#new').close();$('#newform').reset();render();toast('Conta cadastrada.');
 };render();
 
@@ -125,7 +152,7 @@ function changeRowGroup(row,group){
   for(const [k,c] of Object.entries(records)){
    if(Number(k.split('-')[0])!==row.id)continue;
    const value=exists(row,c)?total(row,c):null;
-   if(group===7)c.manual=value;else{c.value=value;c.valueFormula=null}
+   if(group===7){c.manual=value;delete c.usePurchaseSum}else{c.value=value;c.valueFormula=null}
   }
  }
  row.group=group;
@@ -349,7 +376,7 @@ $('#purchase-edit-form').onsubmit=e=>{
   try{end=readEndMonth($('#purchase-edit-end').value,active.y*12+active.m)}catch(error){$('#purchase-edit-error').textContent=error.message;return}
  }
  if(remove){draft.purchases.splice(index,1);if(p.recurring){draft.excludedPurchases??=[];if(!draft.excludedPurchases.includes(p.group))draft.excludedPurchases.push(p.group)}}
- else{p.title=title;p.cents=cents}
+ else{if(p.title!==title||p.cents!==cents)delete p.checked;p.title=title;p.cents=cents}
  if(future){
   (draft.purchaseOperations??=[]).push({group:p.group,remove,title,cents,recurring:p.recurring,end});
   if(draft.future)draft.future=draft.future.filter(x=>!remove||x.group!==p.group).map(x=>x.group===p.group?{...x,title,cents}:x);
@@ -362,7 +389,7 @@ function applyPurchaseOperations(){
   for(const [k,c] of Object.entries(records)){
    const [id,y,m]=k.split('-').map(Number),period=y*12+m;
    if(id!==row.id||period<=cutoff||op.recurring&&(c.paid||op.end!=null&&period>op.end))continue;
-   c.purchases=c.purchases.filter(p=>!op.remove||p.group!==op.group).map(p=>p.group===op.group?{...p,title:op.title,cents:op.cents}:p);
+   c.purchases=c.purchases.filter(p=>!op.remove||p.group!==op.group).map(p=>p.group===op.group?{...p,title:op.title,cents:op.cents,checked:p.title===op.title&&p.cents===op.cents&&p.checked}:p);
   }
   const next=[];
   for(const rule of row.cardRecurrences||[]){

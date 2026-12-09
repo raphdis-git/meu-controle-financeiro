@@ -257,3 +257,7 @@ input.inline-value { display: block; width: 100%; max-width: 155px; margin-left:
 .account-note-actions button { padding: 5px 9px; border-radius: 6px; background: var(--selection); color: var(--text); font-weight: 650; }
 
 .account-parts-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); column-gap: 12px; max-height: 250px; overflow-y: auto; padding: 0 3px; }
+
+.purchase .purchase-check { margin: 0; }
+.purchase .purchase-check input { width: 18px; height: 18px; }
+#check-bill-status { font-size: .875rem; color: var(--muted); }

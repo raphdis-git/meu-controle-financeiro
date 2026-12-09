@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');const vm=require('node:vm');const path=require('node:path');
 const elements={};let stored=null,storedRevision=0,fail=false;
 const db={auth:{onAuthStateChange(){},getSession:async()=>({data:{session:null}})},from(){return{select(){return{eq(){return{maybeSingle:async()=>({data:stored?{document:structuredClone(stored),revision:storedRevision}:null})}}}}}},rpc:async(_name,args)=>{if(fail)return{error:{message:'Network failure'}};if(args.p_revision!==storedRevision)return{error:{message:'Conflict',code:'PT409'}};stored=structuredClone(args.p_document);return{data:++storedRevision}}};
-const context=vm.createContext({console,Intl,Date,structuredClone,crypto:require('node:crypto').webcrypto,setTimeout:()=>{},Option:function(t,v){this.value=v},confirm:()=>true,location:{origin:'https://example.test',pathname:'/'},document:{body:{classList:{toggle(){}}},querySelector:s=>elements[s]??={value:s==='#year'?'2026':'',checked:false,innerHTML:'',textContent:'',style:{},classList:{add(){},remove(){}},options:[{value:'2026'},{value:'2027'}],add(o){this.options.push(o)},showModal(){this.open=true},close(){this.open=false},reset(){},reportValidity(){return true}},querySelectorAll:()=>[]},window:{supabase:{createClient:()=>db},addEventListener(){}}});
+const context=vm.createContext({console,Intl,Date,structuredClone,crypto:require('node:crypto').webcrypto,setTimeout:()=>{},Option:function(t,v){this.value=v},confirm:()=>true,location:{origin:'https://example.test',pathname:'/'},document:{body:{classList:{toggle(){}}},querySelector:s=>elements[s]??={value:s==='#year'?'2026':'',checked:false,innerHTML:'',textContent:'',style:{},classList:{add(){},remove(){}},options:[{value:'2026'},{value:'2027'}],add(o){this.options.push(o)},showModal(){this.open=true},close(){this.open=false},reset(){},setAttribute(){},reportValidity(){return true}},querySelectorAll:()=>[]},window:{supabase:{createClient:()=>db},addEventListener(){}}});
 for(const file of ['app.js','persistence.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),context);
 (async()=>{
  await new Promise(r=>setImmediate(r));
@@ -271,6 +271,15 @@ for(const file of ['app.js','persistence.js'])vm.runInContext(fs.readFileSync(pa
  assert.equal(stored.records['3-2033-2'].value,200);
  assert.equal(stored.records['3-2033-3'].value,200);
  assert.equal(stored.records['3-2033-3'].description,'2 de 2');
+ await vm.runInContext("(async()=>{openEdit(15,8,2026);$('#check-bill').onclick();if(!$('#purchases').innerHTML.includes('data-purchase-check'))throw Error('Conference missing');draft.purchases[0].checked=true;$('#use-purchase-sum').checked=true;$('#manual').value='100';await $('#editform').onsubmit({preventDefault(){}});await loadBudget(currentUser);openEdit(15,8,2026)})()",context);
+ assert.equal(stored.records['15-2026-8'].purchases[0].checked,true);
+ assert.equal(stored.records['15-2026-8'].manual,100);
+ assert.equal(vm.runInContext('total(active.row,draft)',context),14.99);
+ await vm.runInContext("(async()=>{$('#newname').value='Conta inicial';$('#group').value='1';$('#new-value').value='=10+2,50';await $('#newform').onsubmit({preventDefault(){}})})()",context);
+ const initialAccount=stored.rows.find(row=>row.name==='Conta inicial');
+ const initialEntry=Object.entries(stored.records).find(([key])=>key.startsWith(initialAccount.id+'-'))[1];
+ assert.equal(initialEntry.value,12.5);
+ assert.equal(initialEntry.valueFormula,'=10+2,50');
  await vm.runInContext('acceptSession(null)',context);assert.equal(vm.runInContext('Object.keys(records).length',context),0);
  console.log('PASS: durable roundtrip, payment, archive/reopen, cross-year installments, scoped deletion, failure rollback, conflict handling and logout isolation.');
 })().catch(e=>{console.error(e);process.exitCode=1});
