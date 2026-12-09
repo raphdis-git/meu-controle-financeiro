@@ -54,3 +54,38 @@ textarea{font:inherit;padding:10px;border:1px solid #c8d6d4;border-radius:6px;ba
   padding-inline: 2px 5px;
 }
 #purchases:empty { display: none; }
+
+#purchases .purchase {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(5.5rem, 24%, 8rem) max-content;
+  grid-template-areas: "name amount actions";
+  align-items: start;
+  gap: 6px 10px;
+}
+#purchases .purchase:has(.purchase-check) {
+  grid-template-columns: auto minmax(0, 1fr) clamp(5.5rem, 24%, 8rem) max-content;
+  grid-template-areas: "check name amount actions";
+}
+#purchases .purchase > span {
+  grid-area: name;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#purchases .purchase > strong {
+  grid-area: amount;
+  text-align: right;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+#purchases .purchase-check { grid-area: check; }
+#purchases .purchase-actions { grid-area: actions; justify-self: end; width: auto; }
+@media (max-width: 420px) {
+  #purchases .purchase {
+    grid-template-columns: minmax(0, 1fr) clamp(5.5rem, 32%, 8rem);
+    grid-template-areas: "name amount" "actions actions";
+  }
+  #purchases .purchase:has(.purchase-check) {
+    grid-template-columns: auto minmax(0, 1fr) clamp(5.5rem, 32%, 8rem);
+    grid-template-areas: "check name amount" "actions actions actions";
+  }
+}
