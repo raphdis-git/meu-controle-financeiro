@@ -122,10 +122,15 @@ function updatePurchaseDrag(){
  const input=purchaseCheckboxAt(document.elementFromPoint(x,y));
  if(input&&purchaseList.contains(input)){
   const index=Number(input.dataset.purchaseSelect);
-  const first=Math.min(drag.lastIndex,index),last=Math.max(drag.lastIndex,index);
-  for(let i=first;i<=last;i++)setPurchaseSelected(drag.inputs[i],drag.checked);
-  drag.lastIndex=index;
-  updatePurchaseSelection();
+  if(index!==drag.lastIndex){
+   const first=Math.min(drag.startIndex,index),last=Math.max(drag.startIndex,index);
+   for(let i=Math.min(first,drag.lastIndex);i<=Math.max(last,drag.lastIndex);i++){
+    const checked=i>=first&&i<=last?drag.checked:drag.originalChecked[i];
+    setPurchaseSelected(drag.inputs[i],checked);
+   }
+   drag.lastIndex=index;
+   updatePurchaseSelection();
+  }
  }
  const edge=24;
  const direction=y<top+edge?-1:y>=bottom-edge?1:0;
@@ -141,11 +146,15 @@ purchaseList.onpointerdown=event=>{
  event.preventDefault();
  input.focus({preventScroll:true});
  purchaseList.setPointerCapture(event.pointerId);
+ const startIndex=Number(input.dataset.purchaseSelect);
+ const inputs=Array.from(purchaseList.querySelectorAll('[data-purchase-select]'));
  purchaseDrag={
   pointerId:event.pointerId,
   checked:!input.checked,
-  lastIndex:Number(input.dataset.purchaseSelect),
-  inputs:purchaseList.querySelectorAll('[data-purchase-select]'),
+  startIndex,
+  lastIndex:startIndex,
+  inputs,
+  originalChecked:inputs.map(checkbox=>checkbox.checked),
   frame:0,
  };
  setPurchaseSelected(input,purchaseDrag.checked);
