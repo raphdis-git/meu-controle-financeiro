@@ -314,17 +314,16 @@ for(const file of ['app.js','persistence.js'])vm.runInContext(fs.readFileSync(pa
   }
   openEdit(18,11,2036);
  })()`,context);
- assert.equal(elements['#card-due-options'].hidden,false);
- assert.equal(elements['#card-due-scope'].value,'current');
+ assert.equal(elements['#due-scope'].value,'current');
  const saveBill=()=>vm.runInContext("$('#editform').onsubmit({preventDefault(){}})",context);
  const beforeCardDue=structuredClone(stored);
- elements['#card-due-scope'].value='future';
- elements['#card-due-scope'].onchange();
+ elements['#due-scope'].value='future';
+ elements['#due-scope'].onchange();
  await saveBill();
  assert.deepEqual(stored,beforeCardDue);
  await vm.runInContext("openEdit(18,11,2036)",context);
- assert.equal(elements['#card-due-scope'].value,'current');
- elements['#card-due-scope'].value='future';
+ assert.equal(elements['#due-scope'].value,'current');
+ elements['#due-scope'].value='future';
  elements['#due'].value='2036-12-31';
  fail=true;await saveBill();fail=false;
  assert.deepEqual(stored,beforeCardDue);
@@ -336,14 +335,32 @@ for(const file of ['app.js','persistence.js'])vm.runInContext(fs.readFileSync(pa
  await vm.runInContext('loadBudget(currentUser)',context);
  await vm.runInContext("openEdit(18,2,2037)",context);
  assert.equal(elements['#due'].value,'2037-03-31');
- assert.equal(elements['#card-due-options'].hidden,false);
  elements['#due'].value='2037-03-15';
  await saveBill();
  assert.equal(stored.records['18-2037-2'].due,'2037-03-15');
  await vm.runInContext("openEdit(18,3,2037)",context);
  assert.equal(elements['#due'].value,'2037-04-30');
  await vm.runInContext("openEdit(3,3,2037)",context);
- assert.equal(elements['#card-due-options'].hidden,true);
+ // The same scope updates only dates for installments and fixed accounts.
+ const beforeAccountDue=structuredClone(stored);
+ await vm.runInContext(`(async()=>{
+  openEdit(3,11,2032);$('#due').value='2032-12-18';$('#due-scope').value='future';
+  await $('#editform').onsubmit({preventDefault(){}});
+ })()`,context);
+ assert.deepEqual(stored.records['3-2033-0'],{...beforeAccountDue.records['3-2033-0'],due:'2033-01-18'});
+ assert.deepEqual(stored.records['3-2033-2'],{...beforeAccountDue.records['3-2033-2'],due:'2033-03-18'});
+ await vm.runInContext(`(async()=>{
+  openEdit(fixedId,7,2038);$('#value').value='300';$('#due').value='2038-08-10';$('#repeat-monthly').checked=true;
+  await $('#editform').onsubmit({preventDefault(){}});
+  openEdit(fixedId,7,2038);$('#due').value='2038-08-16';$('#due-scope').value='future';
+  await $('#editform').onsubmit({preventDefault(){}});
+  openEdit(fixedId,8,2038);$('#due').value='2038-09-20';
+  await $('#editform').onsubmit({preventDefault(){}});
+  await loadBudget(currentUser);
+ })()`,context);
+ assert.equal(vm.runInContext("rec(rows.find(r=>r.id===fixedId),8,2038).due",context),'2038-09-20');
+ assert.equal(vm.runInContext("rec(rows.find(r=>r.id===fixedId),9,2038).due",context),'2038-10-16');
+ assert.equal(vm.runInContext("rec(rows.find(r=>r.id===fixedId),9,2038).value",context),300);
  await vm.runInContext('acceptSession(null)',context);assert.equal(vm.runInContext('Object.keys(records).length',context),0);
  console.log('PASS: durable roundtrip, payment, archive/reopen, cross-year installments, scoped deletion, failure rollback, conflict handling and logout isolation.');
 })().catch(e=>{console.error(e);process.exitCode=1});
