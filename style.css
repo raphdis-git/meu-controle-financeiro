@@ -89,3 +89,4 @@ textarea{font:inherit;padding:10px;border:1px solid #c8d6d4;border-radius:6px;ba
     grid-template-areas: "check name amount" "actions actions actions";
   }
 }
+.mobile-account-name { display: none; }
