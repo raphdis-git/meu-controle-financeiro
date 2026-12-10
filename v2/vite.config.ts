@@ -140,16 +140,34 @@ function sharedBudget(): Plugin {
             const months = Array.from({length:12}, (_, month) => {
               let income = 0;
               const categories = groups.slice(1).map(name => ({name, amount:0}));
+              const pendingEntries = [];
               for (const row of rows) {
-                const amount = total(row, rec(row, month, year));
-                if (row.group === 0) income += amount;
-                else if (categories[row.group - 1]) categories[row.group - 1].amount += amount;
+                const entry = rec(row, month, year);
+                const amount = total(row, entry);
+                if (row.group === 0) {
+                  income += amount;
+                  continue;
+                }
+                if (categories[row.group - 1]) categories[row.group - 1].amount += amount;
+                if (!entry.paid && amount !== 0) {
+                  pendingEntries.push({id:row.id, name:row.name, amount, hidden:!!row.hidden});
+                }
               }
-              return {income, expenses:categories.reduce((sum, category) => sum + category.amount, 0), categories};
+              return {income, expenses:categories.reduce((sum, category) => sum + category.amount, 0), categories, pendingEntries};
             });
             return {year, selectedMonth, months};
           }
 
+
+          function openEntry(id, month, year) {
+            if (!loaded || busy || !currentUser || !rows.some(row => row.id === id)) return;
+            selectedMonth = month;
+            $('#month').value = String(month);
+            selectYear(year);
+            const cell = $('[data-row="' + id + '"][data-month="' + month + '"][data-year="' + year + '"]');
+            (cell ?? $('#month')).focus();
+            openEdit(id, month, year);
+          }
 
           const importName = name => name.normalize('NFD').replace(/\\p{Diacritic}/gu, '').trim()
             .toLocaleLowerCase('pt-BR').replace(/\\s+/g, ' ');
@@ -252,6 +270,7 @@ function sharedBudget(): Plugin {
             },
             editCell,
             readOverview,
+            openEntry,
             readNote(id) {
               if (!currentUser) return;
               const row = rows.find(row => row.id === id);

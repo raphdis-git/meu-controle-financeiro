@@ -10,6 +10,7 @@ declare module 'virtual:shared-budget' {
     months: {
       income: number;
       expenses: number;
+      pendingEntries: { id: number; name: string; amount: number; hidden: boolean }[];
       categories: { name: string; amount: number }[];
     }[];
   }
@@ -27,6 +28,7 @@ declare module 'virtual:shared-budget' {
     moveYear(step: number): void;
     editCell(button: HTMLButtonElement): boolean;
     readOverview(): BudgetOverview;
+    openEntry(id: number, month: number, year: number): void;
     previewArchive(start: string, end: string): ArchivePreview;
     archiveRange(start: string, end: string, stamp: string): Promise<void>;
     previewImport(lot: ImportLot): ImportPreview;

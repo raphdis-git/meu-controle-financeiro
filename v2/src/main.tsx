@@ -9,7 +9,7 @@ import {
 import legacyPage from '../../legacy.html?raw';
 import { startBudget, type BudgetOverview } from 'virtual:shared-budget';
 import { Button } from './components/ui/button';
-import { Dashboard } from './dashboard';
+import { AnnualSummary, Dashboard } from './dashboard';
 import { ImportDialog } from './import-dialog';
 import { ArchiveRange } from './archive-range';
 import { attachAccountNotes } from './account-notes';
@@ -88,12 +88,12 @@ function App() {
     const observer = new MutationObserver(() => setSignedIn(!workspace.hidden));
     observer.observe(workspace, { attributes: true, attributeFilter: ['hidden'] });
     setSignedIn(!workspace.hidden);
-    const metricsObserver = new MutationObserver(() => setOverview(budget.readOverview()));
-    metricsObserver.observe(document.getElementById('metrics')!, { childList: true });
+    const budgetObserver = new MutationObserver(() => setOverview(budget.readOverview()));
+    budgetObserver.observe(document.getElementById('budget')!, { childList: true });
     if (budget) setOverview(budget.readOverview());
     return () => {
       observer.disconnect();
-      metricsObserver.disconnect();
+      budgetObserver.disconnect();
     };
   }, []);
 
@@ -156,7 +156,7 @@ function App() {
         <section id="workspace" data-view={view} hidden>
           <div className="page-heading">
             <h1>{navigation.find(item => item.key === view)?.title}</h1>
-            <div className="actions">
+            <div className="actions" hidden={view !== 'budget'}>
               <ImportDialog getBudget={() => budget} />
               <Button id="add"><Plus aria-hidden="true" /> Nova conta ou cartão</Button>
             </div>
@@ -168,15 +168,21 @@ function App() {
                 <label><span className="sr-only">Ano</span><select id="year" /></label>
                 <Button variant="outline" size="icon" aria-label="Próximo ano" onClick={() => budget.moveYear(1)}><ChevronRight /></Button>
               </div>
-              <label className="month-control"><CalendarDays size={16} aria-hidden="true" /><span className="sr-only">Resumo do mês</span><select id="month" /></label>
+              <label className="month-control"><CalendarDays size={16} aria-hidden="true" /><span className="sr-only">{view === 'summary' ? 'Resumo do mês' : 'Mês do orçamento'}</span><select id="month" /></label>
             </div>
             <div className="notice">
               <span id="sync-status" role="status">Carregando orçamento…</span>
               <Button id="reload-data" variant="outline"><RefreshCw aria-hidden="true" /> Atualizar dados</Button>
             </div>
           </div>
-          {overview && <Dashboard overview={overview} onMonthChange={month => budget.selectMonth(month)} />}
-          <section id="metrics" className="metrics" aria-label="Resumo financeiro do mês" />
+          {overview && view === 'summary' && (
+            <Dashboard overview={overview} onMonthChange={month => budget.selectMonth(month)}
+              onOpenEntry={id => {
+                flushSync(() => setView('budget'));
+                budget.openEntry(id, overview.selectedMonth, overview.year);
+              }} />
+          )}
+          {overview && view === 'budget' && <AnnualSummary overview={overview} />}
           <div className="worksheet">
             <div className="tableheading">
               <h2><Table2 aria-hidden="true" size={19} /> Planejamento mensal</h2>

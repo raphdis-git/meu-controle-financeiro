@@ -34,9 +34,12 @@ function archiveControl(){
  $('#archive-message').textContent=isArchived?`${periodLabel(p)} está arquivado.`:ready?`Nenhuma conta ou fatura pendente em ${periodLabel(p)}. Deseja arquivar?`:`${periodLabel(p)}: quite todas as contas e faturas para arquivar.`;
 }
 function render(){
- const y=Number($('#year').value),periods=visiblePeriods();let income=0,expense=0,paid=0,pending=0;
- for(const r of rows){const c=rec(r,selectedMonth),t=total(r,c);if(r.group===0)income+=t;else{expense+=t;if(c.paid)paid+=c.actual??t;else pending+=t}}
- $('#metrics').innerHTML=[['Receitas previstas',income,`${months[selectedMonth]} ${y}`],['Despesas previstas',expense,`Pago: ${fmt(paid)}`],['Falta pagar',pending,'Contas e faturas pendentes'],['Saldo previsto',income-expense,'Receitas menos despesas']].map(a=>`<article class="metric"><p>${a[0]}</p><strong>${fmt(a[1])}</strong><small>${a[2]}</small></article>`).join('');
+ const y=Number($('#year').value),periods=visiblePeriods(),metrics=$('#metrics');
+ if(metrics){
+  let income=0,expense=0,paid=0,pending=0;
+  for(const r of rows){const c=rec(r,selectedMonth),t=total(r,c);if(r.group===0)income+=t;else{expense+=t;if(c.paid)paid+=c.actual??t;else pending+=t}}
+  metrics.innerHTML=[['Receitas previstas',income,`${months[selectedMonth]} ${y}`],['Despesas previstas',expense,`Pago: ${fmt(paid)}`],['Falta pagar',pending,'Contas e faturas pendentes'],['Saldo previsto',income-expense,'Receitas menos despesas']].map(a=>`<article class="metric"><p>${a[0]}</p><strong>${fmt(a[1])}</strong><small>${a[2]}</small></article>`).join('');
+ }
  archiveControl();
  let h='<thead><tr><th><div class="row-heading"><span>Conta / cartão</span><button type="button" id="sort-accounts" class="secondary sort-accounts" title="Organizar por nome dentro de cada categoria" aria-label="Organizar contas e cartões de A a Z dentro de cada categoria">A–Z ↓</button></div></th>'+periods.map(p=>`<th class="${p===y*12+selectedMonth?'selected':''}">${months[p%12].slice(0,3)} ${Math.floor(p/12)}${archived.has(p)?'<small class="archived-label">Arquivado</small>':''}</th>`).join('')+'</tr></thead><tbody>';
  const showHidden=$('#show-hidden').checked;
