@@ -361,6 +361,25 @@ for(const file of ['app.js','persistence.js'])vm.runInContext(fs.readFileSync(pa
  assert.equal(vm.runInContext("rec(rows.find(r=>r.id===fixedId),8,2038).due",context),'2038-09-20');
  assert.equal(vm.runInContext("rec(rows.find(r=>r.id===fixedId),9,2038).due",context),'2038-10-16');
  assert.equal(vm.runInContext("rec(rows.find(r=>r.id===fixedId),9,2038).value",context),300);
+ // A 35-year mortgage keeps monthly amounts, numbering and due dates across years.
+ const beforeMortgage=structuredClone(stored);
+ await vm.runInContext(`(async()=>{
+  openEdit(13,0,2039);$('#value').value='1250';$('#due').value='2039-01-31';
+  $('#account-parts').value='421';await $('#editform').onsubmit({preventDefault(){}});
+ })()`,context);
+ assert.deepEqual(stored,beforeMortgage);
+ assert.match(elements['#error'].textContent,/entre 1 e 420/);
+ elements['#account-parts'].value='420';
+ await saveBill();
+ const mortgage=Object.entries(stored.records).filter(([key])=>key.startsWith('13-')&&!Object.hasOwn(beforeMortgage.records,key));
+ assert.equal(mortgage.length,420);
+ assert.equal(stored.records['13-2039-0'].description,'1 de 420');
+ assert.equal(stored.records['13-2039-1'].due,'2039-02-28');
+ assert.equal(stored.records['13-2073-11'].description,'420 de 420');
+ assert.equal(stored.records['13-2073-11'].value,1250);
+ assert.equal(stored.records['13-2073-11'].due,'2073-12-31');
+ assert.equal(stored.records['13-2074-0'],undefined);
+ assert.ok(elements['#year'].options.some(option=>option.value==='2073'));
  await vm.runInContext('acceptSession(null)',context);assert.equal(vm.runInContext('Object.keys(records).length',context),0);
  console.log('PASS: durable roundtrip, payment, archive/reopen, cross-year installments, scoped deletion, failure rollback, conflict handling and logout isolation.');
 })().catch(e=>{console.error(e);process.exitCode=1});

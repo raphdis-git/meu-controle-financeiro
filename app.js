@@ -262,6 +262,8 @@ function updateRepeatEnd(){
  end.hidden=!(monthly.checked&&(!monthly.disabled||$('#repeat-scope').value==='future'));
 }
 $('#repeat-monthly').onchange=()=>{updateRepeatEnd();updateAccountParts()};
+const maxAccountInstallments=420;
+$('#account-parts').max=String(maxAccountInstallments);
 $('#account-parts').oninput=updateAccountParts;
 $('#account-parts-mode').onchange=updateAccountParts;
 $('#repeat-scope').onchange=updateRepeatEnd;
@@ -280,7 +282,7 @@ function updateAccountParts(){
  $('#account-parts-label').hidden=unavailable;
  if(unavailable)input.value='1';
  const count=Number(input.value);
- const multiple=!unavailable&&Number.isInteger(count)&&count>=2&&count<=120;
+ const multiple=!unavailable&&Number.isInteger(count)&&count>=2&&count<=maxAccountInstallments;
  const custom=multiple&&$('#account-parts-mode').value==='custom';
  $('#account-value-label').textContent=multiple?(custom?'Valor por parcela (R$)':'Valor total (R$)'):'Valor previsto (R$)';
  $('#account-parts-mode-label').hidden=!multiple;
@@ -321,7 +323,7 @@ function prepareAccountInstallments(){
  const installments=Number($('#account-parts').value);
  const fail=message=>{$('#error').textContent=message;return null};
  if(installments===1)return [];
- if(!Number.isInteger(installments)||installments<2||installments>120)return fail('Informe entre 1 e 120 parcelas.');
+ if(!Number.isInteger(installments)||installments<2||installments>maxAccountInstallments)return fail(`Informe entre 1 e ${maxAccountInstallments} parcelas.`);
  const {row,m,y}=active,start=y*12+m;
  const cents=Math.round((draft.value??0)*100);
  const custom=$('#account-parts-mode').value==='custom';
