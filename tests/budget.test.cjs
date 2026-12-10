@@ -312,13 +312,20 @@ for(const file of ['app.js','persistence.js'])vm.runInContext(fs.readFileSync(pa
    $('#status').value=paid?'paid':'open';
    await $('#editform').onsubmit({preventDefault(){}});
   }
-  openEdit(18,11,2036);$('#due').value='2036-12-31';$('#due').oninput();
+  openEdit(18,11,2036);
  })()`,context);
  assert.equal(elements['#card-due-options'].hidden,false);
  assert.equal(elements['#card-due-scope'].value,'current');
  const saveBill=()=>vm.runInContext("$('#editform').onsubmit({preventDefault(){}})",context);
  const beforeCardDue=structuredClone(stored);
  elements['#card-due-scope'].value='future';
+ elements['#card-due-scope'].onchange();
+ await saveBill();
+ assert.deepEqual(stored,beforeCardDue);
+ await vm.runInContext("openEdit(18,11,2036)",context);
+ assert.equal(elements['#card-due-scope'].value,'current');
+ elements['#card-due-scope'].value='future';
+ elements['#due'].value='2036-12-31';
  fail=true;await saveBill();fail=false;
  assert.deepEqual(stored,beforeCardDue);
  await saveBill();
@@ -329,13 +336,14 @@ for(const file of ['app.js','persistence.js'])vm.runInContext(fs.readFileSync(pa
  await vm.runInContext('loadBudget(currentUser)',context);
  await vm.runInContext("openEdit(18,2,2037)",context);
  assert.equal(elements['#due'].value,'2037-03-31');
- assert.equal(elements['#card-due-options'].hidden,true);
+ assert.equal(elements['#card-due-options'].hidden,false);
  elements['#due'].value='2037-03-15';
- elements['#due'].oninput();
  await saveBill();
  assert.equal(stored.records['18-2037-2'].due,'2037-03-15');
  await vm.runInContext("openEdit(18,3,2037)",context);
  assert.equal(elements['#due'].value,'2037-04-30');
+ await vm.runInContext("openEdit(3,3,2037)",context);
+ assert.equal(elements['#card-due-options'].hidden,true);
  await vm.runInContext('acceptSession(null)',context);assert.equal(vm.runInContext('Object.keys(records).length',context),0);
  console.log('PASS: durable roundtrip, payment, archive/reopen, cross-year installments, scoped deletion, failure rollback, conflict handling and logout isolation.');
 })().catch(e=>{console.error(e);process.exitCode=1});

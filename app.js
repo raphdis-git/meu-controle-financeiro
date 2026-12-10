@@ -55,7 +55,7 @@ function render(){
  });
  document.querySelectorAll('[data-edit-row]').forEach(b=>b.onclick=()=>openRowEdit(Number(b.dataset.editRow)));document.querySelectorAll('[data-row]').forEach(b=>b.onclick=()=>openEdit(+b.dataset.row,+b.dataset.month,+b.dataset.year));
 }
-function openEdit(id,m,y=Number($('#year').value)){active={row:rows.find(r=>r.id===id),m,y};draft=structuredClone(rec(active.row,m,y));$('#title').textContent=active.row.name;$('#account-description-text').textContent=active.row.description??'';$('#account-description-panel').hidden=!(active.row.description??'').trim();$('#period').textContent=`${months[m]} de ${active.y}`;const card=active.row.group===7;$('#delete-row').textContent=card?'Excluir cartão':'Excluir conta';$('#ordinary').hidden=card;$('#cardarea').hidden=!card;$('#value').value=draft.valueFormula??draft.value??'';previewExpectedValue();$('#entry-description').value=draft.description??'';$('#manual').value=draft.manual??'';$('#use-purchase-sum').checked=!!draft.usePurchaseSum;checkingBill=false;$('#due').value=draft.due;$('#card-due-scope').value='current';updateCardDueOptions();$('#status').value=draft.paid?'paid':'open';$('#actual').value=draft.actual??'';$('#paiddate').value=draft.paiddate;resetPurchaseForm();$('#error').textContent='';$('#account-parts').value='1';$('#account-parts-mode').value='custom';$('#account-parts-fields').innerHTML='';setupRepeatEditor();updateAccountParts();payment();bill();$('#purchases').scrollTop=0;$('#editor').showModal()}
+function openEdit(id,m,y=Number($('#year').value)){active={row:rows.find(r=>r.id===id),m,y};draft=structuredClone(rec(active.row,m,y));$('#title').textContent=active.row.name;$('#account-description-text').textContent=active.row.description??'';$('#account-description-panel').hidden=!(active.row.description??'').trim();$('#period').textContent=`${months[m]} de ${active.y}`;const card=active.row.group===7;$('#delete-row').textContent=card?'Excluir cartão':'Excluir conta';$('#ordinary').hidden=card;$('#cardarea').hidden=!card;$('#value').value=draft.valueFormula??draft.value??'';previewExpectedValue();$('#entry-description').value=draft.description??'';$('#manual').value=draft.manual??'';$('#use-purchase-sum').checked=!!draft.usePurchaseSum;checkingBill=false;$('#due').value=draft.due;$('#card-due-options').hidden=!card;$('#card-due-scope').value='current';updateCardDueHelp();$('#status').value=draft.paid?'paid':'open';$('#actual').value=draft.actual??'';$('#paiddate').value=draft.paiddate;resetPurchaseForm();$('#error').textContent='';$('#account-parts').value='1';$('#account-parts-mode').value='custom';$('#account-parts-fields').innerHTML='';setupRepeatEditor();updateAccountParts();payment();bill();$('#purchases').scrollTop=0;$('#editor').showModal()}
 function payment(){$('#payment').hidden=$('#status').value!=='paid'}let checkingBill=false;
 function billSummary(){
  const cents=purchaseCents(draft.purchases),manual=$('#manual').value;
@@ -211,15 +211,10 @@ function previewExpectedValue(){
 }
 $('#value').oninput=()=>{previewExpectedValue();fillAccountPartValues()};
 
-function updateCardDueOptions(){
- const isCard=active?.row.group===7;
- const changed=isCard&&$('#due').value!==rec(active.row,active.m,active.y).due;
- $('#card-due-options').hidden=!changed;
- if(!changed)$('#card-due-scope').value='current';
- $('#card-due-help').hidden=!changed||$('#card-due-scope').value!=='future';
+function updateCardDueHelp(){
+ $('#card-due-help').hidden=$('#card-due-scope').value!=='future';
 }
-$('#due').oninput=updateCardDueOptions;
-$('#card-due-scope').onchange=updateCardDueOptions;
+$('#card-due-scope').onchange=updateCardDueHelp;
 
 function applyCardDueEdit(){
  const {row,m,y}=active;
