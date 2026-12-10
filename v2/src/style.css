@@ -91,18 +91,6 @@ textarea { width: 100%; resize: vertical; }
   background: var(--panel);
   box-shadow: 0 2px 4px #11234709;
 }
-.annual-summary {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(172px, 100%), 1fr));
-  gap: 9px 18px;
-  margin-bottom: 12px;
-  padding: 10px 15px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 11px;
-}
-.annual-summary dt { color: var(--muted); font-size: .82rem; }
-.annual-summary dd { margin: 1px 0 0; font-size: 1rem; font-weight: 730; font-variant-numeric: tabular-nums; }
 .worksheet { position: relative; }
 .tableheading, .worksheet-footer { padding: 13px 15px; }
 .tableheading h2 { display: flex; gap: 8px; align-items: center; }
@@ -290,7 +278,6 @@ input.inline-value { display: block; width: 100%; max-width: 155px; margin-left:
   .account-email { max-width: 41vw; }
   .dashboard { grid-template-columns: minmax(0, 1fr); gap: 9px; }
   .yearly-expenses { grid-column: auto; grid-row: auto; min-height: 145px; }
-  .annual-summary { gap: 7px; }
   .bar-chart { gap: 2px; }
   .bar-track { height: 65px; }
   .bar-chart button { font-size: .68rem; }

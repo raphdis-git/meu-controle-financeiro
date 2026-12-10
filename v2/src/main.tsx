@@ -9,7 +9,7 @@ import {
 import legacyPage from '../../legacy.html?raw';
 import { startBudget, type BudgetOverview } from 'virtual:shared-budget';
 import { Button } from './components/ui/button';
-import { AnnualSummary, Dashboard } from './dashboard';
+import { Dashboard } from './dashboard';
 import { ImportDialog } from './import-dialog';
 import { ArchiveRange } from './archive-range';
 import { attachAccountNotes } from './account-notes';
@@ -182,7 +182,6 @@ function App() {
                 budget.openEntry(id, overview.selectedMonth, overview.year);
               }} />
           )}
-          {overview && view === 'budget' && <AnnualSummary overview={overview} />}
           <div className="worksheet">
             <div className="tableheading">
               <h2><Table2 aria-hidden="true" size={19} /> Planejamento mensal</h2>

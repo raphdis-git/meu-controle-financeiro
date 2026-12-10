@@ -8,22 +8,6 @@ const colors = ['#2078e8', '#153c78', '#e89936', '#41a5ac', '#7767dc', '#7a9ac8'
 const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const percentage = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 1 });
 
-export function AnnualSummary({ overview }: { overview: BudgetOverview }) {
-  const { income, expenses } = overview.months.reduce((sum, month) => ({
-    income: sum.income + month.income,
-    expenses: sum.expenses + month.expenses,
-  }), { income: 0, expenses: 0 });
-  const balance = income - expenses;
-
-  return (
-    <dl className="annual-summary" aria-label={`Totais previstos de ${overview.year}`}>
-      <div><dt>Receitas previstas no ano</dt><dd>{money.format(income)}</dd></div>
-      <div><dt>Despesas previstas no ano</dt><dd>{money.format(expenses)}</dd></div>
-      <div><dt>Saldo anual previsto</dt><dd className={balance < 0 ? 'late' : undefined}>{money.format(balance)}</dd></div>
-    </dl>
-  );
-}
-
 export function Dashboard({
   overview,
   onMonthChange,
