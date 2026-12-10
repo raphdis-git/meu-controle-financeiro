@@ -178,7 +178,9 @@ for(const file of ['app.js','persistence.js'])vm.runInContext(fs.readFileSync(pa
  assert.equal(stored.records['1-2026-0'],undefined);
  // Fixed card charges repeat across years without duplicating on subsequent saves.
  await vm.runInContext("(()=>{openEdit(15,8,2026);$('#purchaseTitle').value='Assinatura';$('#purchaseValue').value='14.99';$('#purchase-fixed').checked=true;$('#purchase-fixed').onchange();$('#buy').onclick()})()",context);
- assert.equal(elements['#parts'].disabled,true);
+ assert.equal(elements['#parts'].disabled,false);
+ assert.equal(elements['#purchase-fixed'].checked,false);
+ assert.equal(elements['#purchase-end-label'].hidden,true);
  assert.equal(stored.rows.find(r=>r.id===15).cardRecurrences,undefined);
  fail=true;
  await vm.runInContext("$('#editform').onsubmit({preventDefault(){}})",context);
@@ -214,6 +216,9 @@ for(const file of ['app.js','persistence.js'])vm.runInContext(fs.readFileSync(pa
  assert.equal(vm.runInContext('rec(rows.find(r=>r.id===16),0,2027).purchases.length',context),0);
  // A failed installment save can be retried without dropping the staged future months.
  await vm.runInContext("(()=>{openEdit(17,11,2028);$('#purchaseTitle').value='Compra em três parcelas';$('#purchaseValue').value='100';$('#parts').value='3';$('#buy').onclick()})()",context);
+ assert.equal(elements['#parts'].value,'1');
+ assert.equal(elements['#purchaseTitle'].value,'');
+ assert.equal(elements['#purchaseValue'].value,'');
  const beforeInstallmentRetry=structuredClone(stored);
  fail=true;
  await vm.runInContext("$('#editform').onsubmit({preventDefault(){}})",context);
