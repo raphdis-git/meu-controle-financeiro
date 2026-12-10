@@ -305,3 +305,8 @@ input.inline-value { display: block; width: 100%; max-width: 155px; margin-left:
     grid-template-areas: "check name amount" "actions actions actions";
   }
 }
+
+#purchases .purchase:has([data-purchase-select]) {
+  grid-template-columns: auto minmax(0, 1fr) clamp(5.5rem, 24%, 8rem);
+  grid-template-areas: "check name amount";
+}

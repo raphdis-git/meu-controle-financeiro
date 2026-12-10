@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');const vm=require('node:vm');const path=require('node:path');
 const elements={};let stored=null,storedRevision=0,fail=false;
 const db={auth:{onAuthStateChange(){},getSession:async()=>({data:{session:null}})},from(){return{select(){return{eq(){return{maybeSingle:async()=>({data:stored?{document:structuredClone(stored),revision:storedRevision}:null})}}}}}},rpc:async(_name,args)=>{if(fail)return{error:{message:'Network failure'}};if(args.p_revision!==storedRevision)return{error:{message:'Conflict',code:'PT409'}};stored=structuredClone(args.p_document);return{data:++storedRevision}}};
-const context=vm.createContext({console,Intl,Date,structuredClone,crypto:require('node:crypto').webcrypto,setTimeout:()=>{},Option:function(t,v){this.value=v},confirm:()=>true,location:{origin:'https://example.test',pathname:'/'},document:{body:{classList:{toggle(){}}},querySelector:s=>elements[s]??={value:s==='#year'?'2026':'',checked:false,innerHTML:'',textContent:'',style:{},classList:{add(){},remove(){}},options:[{value:'2026'},{value:'2027'}],add(o){this.options.push(o)},showModal(){this.open=true},close(){this.open=false},reset(){},setAttribute(){},reportValidity(){return true}},querySelectorAll:()=>[]},window:{supabase:{createClient:()=>db},addEventListener(){}}});
+const context=vm.createContext({console,Intl,Date,structuredClone,crypto:require('node:crypto').webcrypto,setTimeout:()=>{},Option:function(t,v){this.value=v},confirm:()=>true,location:{origin:'https://example.test',pathname:'/'},document:{body:{classList:{toggle(){}}},querySelector:s=>elements[s]??={value:s==='#year'?'2026':'',checked:false,innerHTML:'',textContent:'',style:{},classList:{add(){},remove(){}},options:[{value:'2026'},{value:'2027'}],add(o){this.options.push(o)},showModal(){this.open=true},close(){this.open=false},reset(){},setAttribute(){},querySelectorAll:()=>[],focus(){},reportValidity(){return true}},querySelectorAll:()=>[]},window:{supabase:{createClient:()=>db},addEventListener(){}}});
 for(const file of ['app.js','persistence.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),context);
 (async()=>{
  await new Promise(r=>setImmediate(r));
@@ -199,20 +199,20 @@ for(const file of ['app.js','persistence.js'])vm.runInContext(fs.readFileSync(pa
  // Purchase-level edits/deletions preserve other purchases and earlier months.
  await vm.runInContext("(async()=>{openEdit(16,8,2026);$('#purchaseTitle').value='Serviço';$('#purchaseValue').value='10';$('#purchase-fixed').checked=true;$('#buy').onclick();$('#purchaseTitle').value='Outra compra';$('#purchaseValue').value='60';$('#purchase-fixed').checked=false;$('#parts').value='3';$('#buy').onclick();await $('#editform').onsubmit({preventDefault(){}})})()",context);
  const beforePurchaseEdit=structuredClone(stored);
- await vm.runInContext("(()=>{openEdit(16,9,2026);openPurchaseEdit(draft.purchases.findIndex(p=>p.recurring),false);$('#purchase-edit-amount').value='12';$('#purchase-edit-scope').value='future';$('#purchase-edit-form').onsubmit({preventDefault(){}})})()",context);
+ await vm.runInContext("(()=>{openEdit(16,9,2026);openPurchaseEdit(draft.purchases.findIndex(p=>p.recurring));$('#purchase-edit-amount').value='12';$('#purchase-edit-scope').value='future';$('#purchase-edit-form').onsubmit({preventDefault(){}})})()",context);
  assert.deepEqual(stored,beforePurchaseEdit);
  fail=true;await vm.runInContext("$('#editform').onsubmit({preventDefault(){}})",context);
  assert.deepEqual(stored,beforePurchaseEdit);fail=false;
  await vm.runInContext("(async()=>{await $('#editform').onsubmit({preventDefault(){}});await loadBudget(currentUser)})()",context);
  assert.equal(vm.runInContext('rec(rows.find(r=>r.id===16),8,2026).purchases.find(p=>p.recurring).cents',context),1000);
  assert.equal(vm.runInContext('rec(rows.find(r=>r.id===16),0,2027).purchases.find(p=>p.recurring).cents',context),1200);
- await vm.runInContext("(async()=>{openEdit(16,9,2026);openPurchaseEdit(draft.purchases.findIndex(p=>p.recurring),true);$('#purchase-edit-form').onsubmit({preventDefault(){}});await $('#editform').onsubmit({preventDefault(){}});await loadBudget(currentUser)})()",context);
+ await vm.runInContext("(async()=>{openEdit(16,9,2026);selectedPurchases.add(draft.purchases.find(p=>p.recurring));$('#delete-selected-purchases').onclick();$('#purchase-delete-current').onclick();await $('#editform').onsubmit({preventDefault(){}});await loadBudget(currentUser)})()",context);
  assert.equal(vm.runInContext('rec(rows.find(r=>r.id===16),9,2026).purchases.some(p=>p.recurring)',context),false);
  assert.equal(vm.runInContext('rec(rows.find(r=>r.id===16),10,2026).purchases.some(p=>p.recurring)',context),true);
- await vm.runInContext("(async()=>{openEdit(16,9,2026);openPurchaseEdit(0,true);$('#purchase-edit-form').onsubmit({submitter:{id:'purchase-delete-future'},preventDefault(){}});await $('#editform').onsubmit({preventDefault(){}})})()",context);
+ await vm.runInContext("(async()=>{openEdit(16,9,2026);selectedPurchases.add(draft.purchases[0]);$('#delete-selected-purchases').onclick();$('#purchase-delete-future').onclick();await $('#editform').onsubmit({preventDefault(){}})})()",context);
  assert.equal(vm.runInContext('rec(rows.find(r=>r.id===16),10,2026).purchases.some(p=>!p.recurring)',context),false);
  assert.equal(vm.runInContext('rec(rows.find(r=>r.id===16),8,2026).purchases.length',context),2);
- await vm.runInContext("(async()=>{openEdit(16,10,2026);openPurchaseEdit(0,true);$('#purchase-edit-form').onsubmit({submitter:{id:'purchase-delete-future'},preventDefault(){}});await $('#editform').onsubmit({preventDefault(){}});await loadBudget(currentUser)})()",context);
+ await vm.runInContext("(async()=>{openEdit(16,10,2026);selectedPurchases.add(draft.purchases[0]);$('#delete-selected-purchases').onclick();$('#purchase-delete-future').onclick();await $('#editform').onsubmit({preventDefault(){}});await loadBudget(currentUser)})()",context);
  assert.equal(vm.runInContext('rec(rows.find(r=>r.id===16),0,2027).purchases.length',context),0);
  // A failed installment save can be retried without dropping the staged future months.
  await vm.runInContext("(()=>{openEdit(17,11,2028);$('#purchaseTitle').value='Compra em três parcelas';$('#purchaseValue').value='100';$('#parts').value='3';$('#buy').onclick()})()",context);
@@ -240,7 +240,7 @@ for(const file of ['app.js','persistence.js'])vm.runInContext(fs.readFileSync(pa
  // Scheduled card charges coexist with purchases and can be extended from a later invoice.
  await vm.runInContext("(async()=>{openEdit(17,11,2029);$('#purchaseTitle').value='Assinatura anual';$('#purchaseValue').value='20';$('#purchase-fixed').checked=true;$('#purchase-end').value='2030-01';$('#buy').onclick();await $('#editform').onsubmit({preventDefault(){}})})()",context);
  assert.equal(vm.runInContext("total(rows.find(r=>r.id===17),rec(rows.find(r=>r.id===17),1,2030))",context),0);
- await vm.runInContext("(async()=>{openEdit(17,0,2030);openPurchaseEdit(0,false);$('#purchase-edit-scope').value='future';$('#purchase-edit-end').value='2030-02';$('#purchase-edit-form').onsubmit({preventDefault(){}});await $('#editform').onsubmit({preventDefault(){}})})()",context);
+ await vm.runInContext("(async()=>{openEdit(17,0,2030);openPurchaseEdit(0);$('#purchase-edit-scope').value='future';$('#purchase-edit-end').value='2030-02';$('#purchase-edit-form').onsubmit({preventDefault(){}});await $('#editform').onsubmit({preventDefault(){}})})()",context);
  assert.equal(vm.runInContext("total(rows.find(r=>r.id===17),rec(rows.find(r=>r.id===17),1,2030))",context),20);
  assert.equal(vm.runInContext("total(rows.find(r=>r.id===17),rec(rows.find(r=>r.id===17),2,2030))",context),0);
  // Category headings follow visible accounts, while a collapsed populated group can be reopened.
@@ -288,7 +288,7 @@ for(const file of ['app.js','persistence.js'])vm.runInContext(fs.readFileSync(pa
  // Editing a one-off card purchase can schedule installments or fixed charges.
  await vm.runInContext(`(async()=>{
   openEdit(17,11,2034);$('#purchaseTitle').value='Avulsa';$('#purchaseValue').value='32';$('#buy').onclick();await $('#editform').onsubmit({preventDefault(){}});
-  openEdit(17,11,2034);openPurchaseEdit(0,false);$('#purchase-edit-kind').value='installments';$('#purchase-edit-parts').value='3';
+  openEdit(17,11,2034);openPurchaseEdit(0);$('#purchase-edit-kind').value='installments';$('#purchase-edit-parts').value='3';
   $('#purchase-edit-form').onsubmit({preventDefault(){}});await $('#editform').onsubmit({preventDefault(){}});
  })()`,context);
  const converted=stored.records['17-2034-11'].purchases[0];
@@ -298,7 +298,7 @@ for(const file of ['app.js','persistence.js'])vm.runInContext(fs.readFileSync(pa
  assert.equal(stored.records['17-2035-1'].purchases[0].cents,3200);
  await vm.runInContext(`(async()=>{
   openEdit(17,3,2035);$('#purchaseTitle').value='Assinatura';$('#purchaseValue').value='25';$('#buy').onclick();await $('#editform').onsubmit({preventDefault(){}});
-  openEdit(17,3,2035);openPurchaseEdit(0,false);$('#purchase-edit-kind').value='monthly';$('#purchase-edit-end').value='2035-05';
+  openEdit(17,3,2035);openPurchaseEdit(0);$('#purchase-edit-kind').value='monthly';$('#purchase-edit-end').value='2035-05';
   $('#purchase-edit-form').onsubmit({preventDefault(){}});await $('#editform').onsubmit({preventDefault(){}});
  })()`,context);
  assert.equal(vm.runInContext("rec(rows.find(row=>row.id===17),4,2035).purchases[0].cents",context),2500);
@@ -380,6 +380,36 @@ for(const file of ['app.js','persistence.js'])vm.runInContext(fs.readFileSync(pa
  assert.equal(stored.records['13-2073-11'].due,'2073-12-31');
  assert.equal(stored.records['13-2074-0'],undefined);
  assert.ok(elements['#year'].options.some(option=>option.value==='2073'));
+ // Bulk deletion stages a mix of purchases and preserves the rest of the invoice.
+ await vm.runInContext(`(async()=>{
+  openEdit(19,0,2040);
+  $('#purchaseTitle').value='Avulsa selecionada';$('#purchaseValue').value='40';$('#buy').onclick();
+  $('#purchaseTitle').value='Parcelada selecionada';$('#purchaseValue').value='100';$('#parts').value='4';$('#buy').onclick();
+  $('#purchaseTitle').value='Fixa selecionada';$('#purchaseValue').value='20';$('#purchase-fixed').checked=true;$('#buy').onclick();
+  $('#purchaseTitle').value='Manter';$('#purchaseValue').value='10';$('#buy').onclick();
+  $('#manual').value='250';
+  await $('#editform').onsubmit({preventDefault(){}});
+  openEdit(19,1,2040);$('#status').value='paid';await $('#editform').onsubmit({preventDefault(){}});
+  openEdit(19,0,2040);
+  $('#select-purchases').onclick();
+  draft.purchases.filter(p=>p.title.endsWith('selecionada')).forEach(p=>selectedPurchases.add(p));
+  $('#delete-selected-purchases').onclick();
+ })()`,context);
+ assert.match(elements['#purchase-delete-info'].textContent,/3 compras/);
+ assert.equal(elements['#purchase-delete-future'].hidden,false);
+ const beforeBulkDelete=structuredClone(stored);
+ await vm.runInContext("$('#purchase-delete-cancel').onclick()",context);
+ assert.equal(vm.runInContext('selectedPurchases.size',context),3);
+ await vm.runInContext("$('#delete-selected-purchases').onclick();$('#purchase-delete-future').onclick()",context);
+ assert.deepEqual(stored,beforeBulkDelete);
+ assert.equal(vm.runInContext('draft.purchases.length',context),1);
+ fail=true;await saveBill();fail=false;
+ assert.deepEqual(stored,beforeBulkDelete);
+ await saveBill();
+ assert.deepEqual(stored.records['19-2040-0'].purchases.map(p=>p.title),['Manter']);
+ assert.equal(stored.records['19-2040-0'].manual,250);
+ assert.deepEqual(stored.records['19-2040-1'],beforeBulkDelete.records['19-2040-1']);
+ assert.equal(vm.runInContext("rec(rows.find(r=>r.id===19),2,2040).purchases.length",context),0);
  await vm.runInContext('acceptSession(null)',context);assert.equal(vm.runInContext('Object.keys(records).length',context),0);
  console.log('PASS: durable roundtrip, payment, archive/reopen, cross-year installments, scoped deletion, failure rollback, conflict handling and logout isolation.');
 })().catch(e=>{console.error(e);process.exitCode=1});
