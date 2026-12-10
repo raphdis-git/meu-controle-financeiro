@@ -303,6 +303,39 @@ for(const file of ['app.js','persistence.js'])vm.runInContext(fs.readFileSync(pa
  })()`,context);
  assert.equal(vm.runInContext("rec(rows.find(row=>row.id===17),4,2035).purchases[0].cents",context),2500);
  assert.equal(vm.runInContext("rec(rows.find(row=>row.id===17),5,2035).purchases.length",context),0);
+ // Changing a card due date can carry forward without editing the rest of the bill.
+ await vm.runInContext(`(async()=>{
+  for(const [month,amount,paid] of [[10,90,false],[11,80,false],[0,70,true],[1,60,false]]){
+   const year=month<2?2037:2036;
+   openEdit(18,month,year);
+   $('#manual').value=String(amount);$('#due').value=periodInput(year*12+month)+'-10';
+   $('#status').value=paid?'paid':'open';
+   await $('#editform').onsubmit({preventDefault(){}});
+  }
+  openEdit(18,11,2036);$('#due').value='2036-12-31';$('#due').oninput();
+ })()`,context);
+ assert.equal(elements['#card-due-options'].hidden,false);
+ assert.equal(elements['#card-due-scope'].value,'current');
+ const saveBill=()=>vm.runInContext("$('#editform').onsubmit({preventDefault(){}})",context);
+ const beforeCardDue=structuredClone(stored);
+ elements['#card-due-scope'].value='future';
+ fail=true;await saveBill();fail=false;
+ assert.deepEqual(stored,beforeCardDue);
+ await saveBill();
+ assert.equal(stored.records['18-2036-10'].due,'2036-11-10');
+ assert.equal(stored.records['18-2036-11'].due,'2036-12-31');
+ assert.deepEqual(stored.records['18-2037-0'],beforeCardDue.records['18-2037-0']);
+ assert.deepEqual(stored.records['18-2037-1'],{...beforeCardDue.records['18-2037-1'],due:'2037-02-28'});
+ await vm.runInContext('loadBudget(currentUser)',context);
+ await vm.runInContext("openEdit(18,2,2037)",context);
+ assert.equal(elements['#due'].value,'2037-03-31');
+ assert.equal(elements['#card-due-options'].hidden,true);
+ elements['#due'].value='2037-03-15';
+ elements['#due'].oninput();
+ await saveBill();
+ assert.equal(stored.records['18-2037-2'].due,'2037-03-15');
+ await vm.runInContext("openEdit(18,3,2037)",context);
+ assert.equal(elements['#due'].value,'2037-04-30');
  await vm.runInContext('acceptSession(null)',context);assert.equal(vm.runInContext('Object.keys(records).length',context),0);
  console.log('PASS: durable roundtrip, payment, archive/reopen, cross-year installments, scoped deletion, failure rollback, conflict handling and logout isolation.');
 })().catch(e=>{console.error(e);process.exitCode=1});

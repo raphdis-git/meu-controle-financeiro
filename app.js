@@ -4,6 +4,10 @@ const rows=[['Salário Raphael',0,4200],['Salário Aira',0,2800],['Condomínio A
 function key(r,m,y=$('#year').value){return `${r.id}-${y}-${m}`}function blank(){return{value:null,description:'',manual:null,paid:false,actual:null,due:'',paiddate:'',purchases:[]}}function baseRec(r,m,y){const saved=records[key(r,m,y)];if(saved)return saved;const period=Number(y??$('#year').value)*12+m,rule=recurrenceAt(r,period);return rule?{...blank(),value:rule.value,manual:r.group===7?rule.value:null,valueFormula:rule.formula,description:rule.description??'',due:recurringDue(period,rule.day)}:blank()}function rec(r,m,y){
  const c=structuredClone(baseRec(r,m,y)),period=Number(y??$('#year').value)*12+m;
  if(c.excluded||c.paid)return c;
+ if(r.group===7&&!c.due&&!c.cardDueOverride&&!archived.has(period)){
+  const rule=(r.cardDueDates||[]).findLast(rule=>rule.start<=period);
+  if(rule?.day)c.due=recurringDue(period+rule.offset,rule.day);
+ }
  for(const rule of r.cardRecurrences||[]){
   if((c.excludedPurchases||[]).includes(rule.id)||period<rule.start||(rule.end!==null&&period>rule.end)||c.purchases.some(p=>p.group===rule.id))continue;
   c.purchases.push({title:rule.title,cents:rule.cents,group:rule.id,recurring:true});
@@ -51,7 +55,7 @@ function render(){
  });
  document.querySelectorAll('[data-edit-row]').forEach(b=>b.onclick=()=>openRowEdit(Number(b.dataset.editRow)));document.querySelectorAll('[data-row]').forEach(b=>b.onclick=()=>openEdit(+b.dataset.row,+b.dataset.month,+b.dataset.year));
 }
-function openEdit(id,m,y=Number($('#year').value)){active={row:rows.find(r=>r.id===id),m,y};draft=structuredClone(rec(active.row,m,y));$('#title').textContent=active.row.name;$('#account-description-text').textContent=active.row.description??'';$('#account-description-panel').hidden=!(active.row.description??'').trim();$('#period').textContent=`${months[m]} de ${active.y}`;const card=active.row.group===7;$('#delete-row').textContent=card?'Excluir cartão':'Excluir conta';$('#ordinary').hidden=card;$('#cardarea').hidden=!card;$('#value').value=draft.valueFormula??draft.value??'';previewExpectedValue();$('#entry-description').value=draft.description??'';$('#manual').value=draft.manual??'';$('#use-purchase-sum').checked=!!draft.usePurchaseSum;checkingBill=false;$('#due').value=draft.due;$('#status').value=draft.paid?'paid':'open';$('#actual').value=draft.actual??'';$('#paiddate').value=draft.paiddate;resetPurchaseForm();$('#error').textContent='';$('#account-parts').value='1';$('#account-parts-mode').value='custom';$('#account-parts-fields').innerHTML='';setupRepeatEditor();updateAccountParts();payment();bill();$('#purchases').scrollTop=0;$('#editor').showModal()}
+function openEdit(id,m,y=Number($('#year').value)){active={row:rows.find(r=>r.id===id),m,y};draft=structuredClone(rec(active.row,m,y));$('#title').textContent=active.row.name;$('#account-description-text').textContent=active.row.description??'';$('#account-description-panel').hidden=!(active.row.description??'').trim();$('#period').textContent=`${months[m]} de ${active.y}`;const card=active.row.group===7;$('#delete-row').textContent=card?'Excluir cartão':'Excluir conta';$('#ordinary').hidden=card;$('#cardarea').hidden=!card;$('#value').value=draft.valueFormula??draft.value??'';previewExpectedValue();$('#entry-description').value=draft.description??'';$('#manual').value=draft.manual??'';$('#use-purchase-sum').checked=!!draft.usePurchaseSum;checkingBill=false;$('#due').value=draft.due;$('#card-due-scope').value='current';updateCardDueOptions();$('#status').value=draft.paid?'paid':'open';$('#actual').value=draft.actual??'';$('#paiddate').value=draft.paiddate;resetPurchaseForm();$('#error').textContent='';$('#account-parts').value='1';$('#account-parts-mode').value='custom';$('#account-parts-fields').innerHTML='';setupRepeatEditor();updateAccountParts();payment();bill();$('#purchases').scrollTop=0;$('#editor').showModal()}
 function payment(){$('#payment').hidden=$('#status').value!=='paid'}let checkingBill=false;
 function billSummary(){
  const cents=purchaseCents(draft.purchases),manual=$('#manual').value;
@@ -79,7 +83,7 @@ $('#editform').onsubmit=e=>{e.preventDefault();const card=active.row.group===7;c
  if(active.row.group!==0&&archived.delete(plan.period))reopened.push(plan.period);
  const year=Math.floor(plan.period/12);
  if(!Array.from($('#year').options).some(option=>Number(option.value)===year))$('#year').add(new Option(String(year),String(year)));
-}for(const p of draft.future||[]){const absolute=active.m+p.offset,y=active.y+Math.floor(absolute/12),m=absolute%12,k=key(active.row,m,String(y)),c=structuredClone(records[k]||blank());c.purchases.push(p);c.paid=false;c.actual=null;c.paiddate='';records[k]=c;if(archived.delete(y*12+m))reopened.push(y*12+m);if(!Array.from($('#year').options).some(o=>Number(o.value)===y))$('#year').add(new Option(String(y),String(y)))}delete draft.future;for(const rule of draft.pendingCardRules||[]){active.row.cardRecurrences??=[];if(!active.row.cardRecurrences.some(r=>r.id===rule.id))active.row.cardRecurrences.push(structuredClone(rule))}applyPurchaseOperations();const savedDraft=structuredClone(draft);delete savedDraft.pendingCardRules;delete savedDraft.purchaseOperations;records[key(active.row,active.m,active.y)]=savedDraft;if(!draft.paid&&exists(active.row,draft)&&archived.delete(active.y*12+active.m))reopened.push(active.y*12+active.m);reopenRecurringMonths(active.row,reopened);$('#editor').close();render();toast(reopened.length?'Meses reabertos por novas pendências: '+reopened.map(periodLabel).join(', '):'Orçamento atualizado.')};
+}for(const p of draft.future||[]){const absolute=active.m+p.offset,y=active.y+Math.floor(absolute/12),m=absolute%12,k=key(active.row,m,String(y)),c=structuredClone(records[k]||blank());c.purchases.push(p);c.paid=false;c.actual=null;c.paiddate='';records[k]=c;if(archived.delete(y*12+m))reopened.push(y*12+m);if(!Array.from($('#year').options).some(o=>Number(o.value)===y))$('#year').add(new Option(String(y),String(y)))}delete draft.future;for(const rule of draft.pendingCardRules||[]){active.row.cardRecurrences??=[];if(!active.row.cardRecurrences.some(r=>r.id===rule.id))active.row.cardRecurrences.push(structuredClone(rule))}applyPurchaseOperations();if(card)applyCardDueEdit();const savedDraft=structuredClone(draft);delete savedDraft.pendingCardRules;delete savedDraft.purchaseOperations;records[key(active.row,active.m,active.y)]=savedDraft;if(!draft.paid&&exists(active.row,draft)&&archived.delete(active.y*12+active.m))reopened.push(active.y*12+active.m);reopenRecurringMonths(active.row,reopened);$('#editor').close();render();toast(reopened.length?'Meses reabertos por novas pendências: '+reopened.map(periodLabel).join(', '):'Orçamento atualizado.')};
 $('#status').onchange=payment;$('#manual').oninput=billSummary;$('#close').onclick=()=>$('#editor').close();$('#year').onchange=render;$('#month').onchange=()=>{selectedMonth=Number($('#month').value);render()};$('#add').onclick=()=>{$('#new-error').textContent='';$('#new-period').textContent='O valor inicial será lançado em '+periodLabel(Number($('#year').value)*12+selectedMonth)+'.';$('#new').showModal()};$('#cancelnew').onclick=()=>$('#new').close();$('#newform').onsubmit=e=>{
  e.preventDefault();const name=$('#newname').value.trim();if(!name)return;
  const row={id:Math.max(0,...rows.map(r=>r.id))+1,name,group:Number($('#group').value)};
@@ -206,6 +210,40 @@ function previewExpectedValue(){
  catch(error){output.textContent=error.message;output.classList.add('invalid')}
 }
 $('#value').oninput=()=>{previewExpectedValue();fillAccountPartValues()};
+
+function updateCardDueOptions(){
+ const isCard=active?.row.group===7;
+ const changed=isCard&&$('#due').value!==rec(active.row,active.m,active.y).due;
+ $('#card-due-options').hidden=!changed;
+ if(!changed)$('#card-due-scope').value='current';
+ $('#card-due-help').hidden=!changed||$('#card-due-scope').value!=='future';
+}
+$('#due').oninput=updateCardDueOptions;
+$('#card-due-scope').onchange=updateCardDueOptions;
+
+function applyCardDueEdit(){
+ const {row,m,y}=active;
+ if(draft.due===rec(row,m,y).due)return;
+ if($('#card-due-scope').value!=='future'){
+  if(draft.due)delete draft.cardDueOverride;
+  else draft.cardDueOverride=true;
+  return;
+ }
+ const start=y*12+m;
+ const [dueYear,dueMonth,day]=draft.due.split('-').map(Number);
+ const offset=day?dueYear*12+dueMonth-1-start:0;
+ row.cardDueDates=(row.cardDueDates||[]).filter(rule=>rule.start<start);
+ row.cardDueDates.push({start,offset,day:day||null});
+ delete draft.cardDueOverride;
+
+ for(const [k,entry] of Object.entries(records)){
+  const [id,year,month]=k.split('-').map(Number);
+  const period=year*12+month;
+  if(id!==row.id||period<=start||entry.paid||entry.excluded||archived.has(period))continue;
+  entry.due=day?recurringDue(period+offset,day):'';
+  delete entry.cardDueOverride;
+ }
+}
 
 function recurrenceAt(row,period){return (row.recurrences||[]).find(rule=>period>=rule.start&&(rule.end===null||period<=rule.end))}
 function recurringDue(period,day){const y=Math.floor(period/12),m=period%12;const last=new Date(y,m+1,0).getDate();return `${y}-${String(m+1).padStart(2,'0')}-${String(Math.min(day,last)).padStart(2,'0')}`}
