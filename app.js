@@ -60,6 +60,8 @@ function openEdit(id,m,y=Number($('#year').value)){active={row:rows.find(r=>r.id
 function payment(){$('#payment').hidden=$('#status').value!=='paid'}
 let checkingBill=false,selectingPurchases=false;
 const selectedPurchases=new Set();
+const purchaseList=$('#purchases');
+let purchaseDrag=null;
 function billSummary(){
  const cents=purchaseCents(draft.purchases),manual=$('#manual').value;
  const useSum=manual===''||$('#use-purchase-sum').checked;
@@ -69,6 +71,7 @@ function billSummary(){
 }
 function bill(){
  if(!active||active.row.group!==7)return;
+ endPurchaseDrag();
  billSummary();
  $('#check-bill').setAttribute('aria-pressed',String(checkingBill));
  updatePurchaseSelection();
@@ -84,18 +87,84 @@ function bill(){
  list.querySelectorAll('[data-purchase-edit]').forEach(b=>b.onclick=()=>openPurchaseEdit(Number(b.dataset.purchaseEdit)));
  list.querySelectorAll('[data-purchase-check]').forEach(input=>input.onchange=()=>{draft.purchases[Number(input.dataset.purchaseCheck)].checked=input.checked;billSummary()});
  list.querySelectorAll('[data-purchase-select]').forEach(input=>input.onchange=()=>{
-  const purchase=draft.purchases[Number(input.dataset.purchaseSelect)];
-  if(input.checked)selectedPurchases.add(purchase);
-  else selectedPurchases.delete(purchase);
+  setPurchaseSelected(input,input.checked);
   updatePurchaseSelection();
  });
 }
+
+function setPurchaseSelected(input,checked){
+ const purchase=draft.purchases[Number(input.dataset.purchaseSelect)];
+ input.checked=checked;
+ if(checked)selectedPurchases.add(purchase);
+ else selectedPurchases.delete(purchase);
+}
+
+function purchaseCheckboxAt(element){
+ return element?.closest('.purchase')?.querySelector('[data-purchase-select]');
+}
+
+function endPurchaseDrag(){
+ if(!purchaseDrag)return;
+ cancelAnimationFrame(purchaseDrag.frame);
+ purchaseDrag=null;
+}
+
+function updatePurchaseDrag(){
+ const drag=purchaseDrag;
+ if(!drag)return;
+ cancelAnimationFrame(drag.frame);
+ const bounds=purchaseList.getBoundingClientRect();
+ const editor=$('#editor');
+ const editorTop=editor.getBoundingClientRect().top+editor.clientTop;
+ const top=Math.max(bounds.top,editorTop),bottom=Math.min(bounds.bottom,editorTop+editor.clientHeight);
+ const {clientX:x,clientY:y}=drag;
+ if(x<bounds.left||x>bounds.right||y<top||y>=bottom)return;
+ const input=purchaseCheckboxAt(document.elementFromPoint(x,y));
+ if(input&&purchaseList.contains(input)){
+  const index=Number(input.dataset.purchaseSelect);
+  const first=Math.min(drag.lastIndex,index),last=Math.max(drag.lastIndex,index);
+  for(let i=first;i<=last;i++)setPurchaseSelected(drag.inputs[i],drag.checked);
+  drag.lastIndex=index;
+  updatePurchaseSelection();
+ }
+ const edge=24;
+ const direction=y<top+edge?-1:y>=bottom-edge?1:0;
+ const scrollTop=purchaseList.scrollTop;
+ purchaseList.scrollTop+=direction*8;
+ if(purchaseList.scrollTop!==scrollTop)drag.frame=requestAnimationFrame(updatePurchaseDrag);
+}
+
+purchaseList.onpointerdown=event=>{
+ if(!selectingPurchases||event.pointerType!=='mouse'||event.button!==0)return;
+ const input=purchaseCheckboxAt(event.target);
+ if(!input)return;
+ event.preventDefault();
+ input.focus({preventScroll:true});
+ purchaseList.setPointerCapture(event.pointerId);
+ purchaseDrag={
+  pointerId:event.pointerId,
+  checked:!input.checked,
+  lastIndex:Number(input.dataset.purchaseSelect),
+  inputs:purchaseList.querySelectorAll('[data-purchase-select]'),
+  frame:0,
+ };
+ setPurchaseSelected(input,purchaseDrag.checked);
+ updatePurchaseSelection();
+};
+purchaseList.onpointermove=event=>{
+ if(purchaseDrag?.pointerId!==event.pointerId)return;
+ purchaseDrag.clientX=event.clientX;
+ purchaseDrag.clientY=event.clientY;
+ updatePurchaseDrag();
+};
+purchaseList.onlostpointercapture=endPurchaseDrag;
 
 function updatePurchaseSelection(){
  const toggle=$('#select-purchases'),remove=$('#delete-selected-purchases');
  toggle.setAttribute('aria-pressed',String(selectingPurchases));
  toggle.textContent=selectingPurchases?'Cancelar seleção':'Selecionar compras';
  toggle.disabled=!draft.purchases.length;
+ $('#purchase-drag-hint').hidden=!selectingPurchases;
  remove.hidden=!selectingPurchases;
  remove.disabled=!selectedPurchases.size;
  remove.textContent=`Excluir selecionadas (${selectedPurchases.size})`;
