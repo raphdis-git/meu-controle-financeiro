@@ -1,4 +1,4 @@
-import { useEffect, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { createClient } from '@supabase/supabase-js';
@@ -73,6 +73,7 @@ function App() {
   });
   const [signedIn, setSignedIn] = useState(false);
   const [overview, setOverview] = useState<BudgetOverview>();
+  const lastMobileMonth = useRef('');
 
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
@@ -96,6 +97,30 @@ function App() {
       budgetObserver.disconnect();
     };
   }, []);
+
+  useEffect(() => {
+    const mobile = matchMedia('(max-width: 760px)');
+    function revealSelectedMonth() {
+      if (!signedIn || view !== 'budget' || !mobile.matches) {
+        lastMobileMonth.current = '';
+        return;
+      }
+      const month = document.querySelector<HTMLTableCellElement>('#budget thead th.selected');
+      const account = month?.parentElement?.firstElementChild;
+      const wrapper = month?.closest('.tablewrap');
+      if (!month || !account || !wrapper) {
+        lastMobileMonth.current = '';
+        return;
+      }
+      const column = `${overview?.year}-${overview?.selectedMonth}-${month.cellIndex}`;
+      if (lastMobileMonth.current === column) return;
+      lastMobileMonth.current = column;
+      wrapper.scrollLeft += month.getBoundingClientRect().left - account.getBoundingClientRect().right;
+    }
+    revealSelectedMonth();
+    mobile.addEventListener('change', revealSelectedMonth);
+    return () => mobile.removeEventListener('change', revealSelectedMonth);
+  }, [overview, signedIn, view]);
 
   return (
     <div className={`shell ${compact ? 'compact' : ''} ${signedIn ? 'signed-in' : 'signed-out'}`}>

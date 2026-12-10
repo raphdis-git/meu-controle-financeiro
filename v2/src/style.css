@@ -120,6 +120,9 @@ thead .selected { box-shadow: inset 0 -2px var(--blue); color: var(--blue); }
 .group > * { background: var(--subtle) !important; color: var(--muted); font-size: .8125rem; }
 .row-heading, .purchase { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .row-heading span { overflow-wrap: anywhere; }
+.account-row-title { min-width: 0; }
+.account-row-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.account-row-status:empty { display: none; }
 .row-heading small, .archived-label { display: block; color: var(--muted); }
 .cell { padding: 9px; width: 100%; text-align: right; white-space: nowrap; }
 .cell.paid { background: var(--paid-bg); }
@@ -172,14 +175,35 @@ dialog .primary, dialog .danger { margin-top: 8px; }
 #toast { display: none; position: fixed; z-index: 10; bottom: 18px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); padding: 10px 14px; border-radius: 8px; background: #173569; color: white; }
 .saving { cursor: progress; }
 @media (max-width: 760px) {
-  .shell, .shell.compact { grid-template-columns: 58px minmax(0, 1fr); }
-  .sidebar { padding-inline: 8px; }
-  .sidebar .brand { padding: 0; }
-  .sidebar span, .sidebar .collapse { display: none; }
-  .sidebar nav button { justify-content: center; padding-inline: 0; }
+  .shell, .shell.compact { grid-template-columns: minmax(0, 1fr); }
+  .sidebar {
+    z-index: 5;
+    height: auto;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+  }
+  .sidebar .brand { margin: 0; padding: 0; border: 0; }
+  .sidebar .brand svg { padding: 6px; width: 18px; height: 18px; }
+  .sidebar .brand span, .sidebar .collapse { display: none; }
+  .sidebar nav { display: flex; flex: 1; min-width: 0; gap: 4px; }
+  .sidebar nav button { flex: 1; min-width: 0; min-height: 38px; height: auto; justify-content: center; gap: 5px; padding: 5px 4px; font-size: .78rem; }
+  .shell .sidebar nav span { display: inline; }
   #workspace { padding: 16px 10px; }
   .tableheading, .worksheet-footer { padding: 10px; }
-  th:first-child { min-width: 134px; max-width: 140px; }
+  .tablewrap { scroll-padding: 54px 0 0; }
+  #budget th:first-child { width: clamp(146px, 45vw, 188px); min-width: clamp(146px, 45vw, 188px); max-width: clamp(146px, 45vw, 188px); padding: 7px 8px; }
+  #budget thead .row-heading { flex-wrap: wrap; gap: 4px; }
+  #budget thead .sort-accounts { padding: 4px 7px; }
+  #budget tbody .row-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 5px; }
+  .account-row-title { display: contents; }
+  .account-row-title > span { grid-column: 1 / -1; overflow-wrap: break-word; }
+  .account-row-status { grid-column: 1; grid-row: 2; align-self: center; font-size: .79rem; }
+  .account-row-actions { grid-column: 2; grid-row: 2; justify-content: end; gap: 5px; }
+  #budget .account-row-actions button { display: grid; place-items: center; width: 34px; height: 32px; padding: 0; }
+  #budget tfoot :is(th, td) { position: static; bottom: auto; }
+  #budget tfoot th:first-child { position: sticky; }
   .account-email { font-size: .8125rem; }
 }
 
