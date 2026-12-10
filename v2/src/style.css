@@ -316,3 +316,19 @@ input.inline-value { display: block; width: 100%; max-width: 155px; margin-left:
 @media (any-hover: none) {
   #purchase-drag-hint { display: none; }
 }
+
+#future-purchase-list {
+  max-height: min(250px, 34vh);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+#future-purchase-list .future-purchase {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  margin: 0;
+  padding: 7px 3px;
+  border-bottom: 1px solid var(--line);
+}
+.future-purchase span { overflow-wrap: anywhere; }
+.future-purchase strong { font-variant-numeric: tabular-nums; }
