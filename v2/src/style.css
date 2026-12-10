@@ -196,32 +196,34 @@ dialog .primary, dialog .danger { margin-top: 8px; }
   #budget th:first-child { width: clamp(146px, 45vw, 188px); min-width: clamp(146px, 45vw, 188px); max-width: clamp(146px, 45vw, 188px); padding: 7px 8px; }
   #budget thead .row-heading { flex-wrap: wrap; gap: 4px; }
   #budget thead .sort-accounts { padding: 4px 7px; }
-  #budget .account-row-title {
+  #budget tbody .row-heading, #budget .account-row-actions { gap: 4px; }
+  #budget .account-row-title { flex: 1; }
+  #budget .account-row-title > span { display: none; }
+  #budget .account-row-status {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
   }
-  #budget .account-row-title > span { display: none; }
-  #budget .account-row-actions { flex: 1; min-width: 0; gap: 4px; }
-  #budget .account-row-actions .edit-name {
-    display: flex;
-    flex: 1;
-    align-items: center;
-    justify-content: space-between;
-    min-width: 0;
+  #budget .mobile-account-name {
+    display: block;
+    width: 100%;
     min-height: 34px;
-    gap: 5px;
-    padding: 0 2px 0 0;
-    border: 0;
-    background: transparent;
+    overflow: hidden;
     text-align: left;
-    font-weight: 650;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
-  #budget .edit-name svg { flex: none; width: 13px; height: 13px; color: var(--muted); }
-  #budget .mobile-account-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #budget .account-row-actions .account-note-trigger { order: 1; width: 28px; height: 28px; }
+  #budget .account-row-actions .edit-name {
+    display: grid;
+    place-items: center;
+    width: 25px;
+    height: 30px;
+    padding: 0;
+  }
+  #budget .edit-name svg { width: 14px; height: 14px; }
+  #budget .account-row-actions .account-note-trigger { width: 24px; height: 24px; }
   #budget tfoot :is(th, td) { position: static; bottom: auto; }
   #budget tfoot th:first-child { position: sticky; }
   .account-email { font-size: .8125rem; }

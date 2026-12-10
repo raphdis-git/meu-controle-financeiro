@@ -57,20 +57,23 @@ export function attachAccountNotes(table: HTMLTableElement, readNote: (id: numbe
     panel.style.top = Math.max(10, below + offsetHeight <= window.innerHeight - 10 ? below : anchor.top - offsetHeight - 4) + 'px';
   }
 
-  function open(button: HTMLButtonElement, id: number, pin: boolean) {
+  function open(button: HTMLButtonElement, id: number, pin: boolean, nameOnly = false) {
     clearCloseTimer();
     if (pinned && trigger !== button && !pin) return;
     if (trigger === button && panel.matches(':popover-open')) {
       pinned ||= pin;
       return;
     }
-    const note = readNote(id);
+    const note = nameOnly ? { name: button.textContent ?? '', description: '' } : readNote(id);
     if (!note) return;
 
     close();
     trigger = button;
     pinned = pin;
+    panel.setAttribute('aria-label', nameOnly ? 'Nome da conta' : 'Descrição da conta');
     heading.textContent = note.name;
+    description.hidden = nameOnly;
+    actions.hidden = nameOnly;
     description.value = note.description;
     description.rows = Math.min(7, Math.max(3, note.description.split('\n').length));
     button.setAttribute('aria-expanded', 'true');
@@ -82,6 +85,17 @@ export function attachAccountNotes(table: HTMLTableElement, readNote: (id: numbe
     close();
     for (const edit of table.querySelectorAll<HTMLButtonElement>('[data-edit-row]')) {
       const id = Number(edit.dataset.editRow);
+      const nameButton = edit.closest('.row-heading')?.querySelector<HTMLButtonElement>('.mobile-account-name');
+      if (nameButton) {
+        nameButton.popoverTargetElement = panel;
+        nameButton.setAttribute('aria-controls', panel.id);
+        nameButton.setAttribute('aria-expanded', 'false');
+        nameButton.onclick = event => {
+          event.preventDefault();
+          if (trigger === nameButton && pinned) close();
+          else open(nameButton, id, true, true);
+        };
+      }
       const note = readNote(id);
       if (!note) continue;
 
