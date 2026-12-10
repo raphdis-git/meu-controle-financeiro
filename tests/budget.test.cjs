@@ -396,7 +396,7 @@ for(const file of ['app.js','persistence.js'])vm.runInContext(fs.readFileSync(pa
   $('#delete-selected-purchases').onclick();
  })()`,context);
  assert.match(elements['#purchase-delete-info'].textContent,/3 compras/);
- assert.equal(elements['#purchase-delete-future'].hidden,false);
+ assert.match(elements['#purchase-delete-future-help'].textContent,/lançamentos vinculados/);
  const beforeBulkDelete=structuredClone(stored);
  await vm.runInContext("$('#purchase-delete-cancel').onclick()",context);
  assert.equal(vm.runInContext('selectedPurchases.size',context),3);
@@ -410,39 +410,24 @@ for(const file of ['app.js','persistence.js'])vm.runInContext(fs.readFileSync(pa
  assert.equal(stored.records['19-2040-0'].manual,250);
  assert.deepEqual(stored.records['19-2040-1'],beforeBulkDelete.records['19-2040-1']);
  assert.equal(vm.runInContext("rec(rows.find(r=>r.id===19),2,2040).purchases.length",context),0);
- // Imported one-off purchases can be picked explicitly across future pending invoices.
+ // Matching descriptions on different purchases never make them part of the same series.
  await vm.runInContext(`(async()=>{
-  for(const [month,paid] of [[0,false],[1,false],[2,false],[3,true]]){
+  for(const month of [0,1]){
    openEdit(19,month,2041);
-   for(const amount of ['25','50']){
-    $('#purchaseTitle').value='Compra importada';$('#purchaseValue').value=amount;
-    $('#buy').onclick();
-   }
-   $('#status').value=paid?'paid':'open';
+   $('#purchaseTitle').value='Compra importada';$('#purchaseValue').value='25';
+   $('#buy').onclick();
    await $('#editform').onsubmit({preventDefault(){}});
   }
   openEdit(19,0,2041);
   selectedPurchases.add(draft.purchases[0]);
   $('#delete-selected-purchases').onclick();
-  $('#choose-future-purchases').onclick();
  })()`,context);
- assert.equal(elements['#purchase-delete-future'].hidden,true);
- assert.equal(elements['#future-purchase-month'].value,'19-2041-1');
- assert.match(elements['#future-purchase-month'].innerHTML,/19-2041-2/);
- assert.doesNotMatch(elements['#future-purchase-month'].innerHTML,/19-2041-3/);
- const beforeManualRemoval=structuredClone(stored);
- await vm.runInContext(`futurePurchaseSelection.set('19-2041-1',new Set([1]));
- futurePurchaseSelection.set('19-2041-2',new Set([0]));
- $('#future-purchase-apply').onclick();`,context);
- assert.deepEqual(stored,beforeManualRemoval);
- fail=true;await saveBill();fail=false;
- assert.deepEqual(stored,beforeManualRemoval);
+ assert.match(elements['#purchase-delete-future-help'].textContent,/só têm lançamentos disponíveis para exclusão nesta fatura/);
+ const futureInvoice=structuredClone(stored.records['19-2041-1']);
+ await vm.runInContext("$('#purchase-delete-future').onclick()",context);
  await saveBill();
- assert.deepEqual(stored.records['19-2041-0'].purchases.map(p=>p.cents),[5000]);
- assert.deepEqual(stored.records['19-2041-1'].purchases.map(p=>p.cents),[2500]);
- assert.deepEqual(stored.records['19-2041-2'].purchases.map(p=>p.cents),[5000]);
- assert.deepEqual(stored.records['19-2041-3'],beforeManualRemoval.records['19-2041-3']);
- assert.equal(stored.records['19-2041-0'].futurePurchaseRemovals,undefined);
+ assert.deepEqual(stored.records['19-2041-0'].purchases,[]);
+ assert.deepEqual(stored.records['19-2041-1'],futureInvoice);
  await vm.runInContext('acceptSession(null)',context);assert.equal(vm.runInContext('Object.keys(records).length',context),0);
  console.log('PASS: durable roundtrip, payment, archive/reopen, cross-year installments, scoped deletion, failure rollback, conflict handling and logout isolation.');
 })().catch(e=>{console.error(e);process.exitCode=1});
