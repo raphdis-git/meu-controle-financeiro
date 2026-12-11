@@ -95,6 +95,19 @@ textarea { width: 100%; resize: vertical; }
 .tableheading, .worksheet-footer { padding: 13px 15px; }
 .tableheading h2 { display: flex; gap: 8px; align-items: center; }
 .tableheading h2 svg { color: var(--blue); }
+.worksheet-archive-notice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px 12px;
+  margin: 0 10px 10px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  background: var(--subtle);
+  color: var(--muted);
+  font-size: .875rem;
+}
+.worksheet-archive-notice button { min-height: 34px; height: auto; }
 .worksheet-footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
 .archivebar button { height: 34px; }
 .archivebar p, .archive-toggle, .legend { color: var(--muted); font-size: .875rem; }

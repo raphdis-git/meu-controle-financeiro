@@ -18,6 +18,9 @@ for(const file of ['app.js','persistence.js'])vm.runInContext(fs.readFileSync(pa
  assert.equal(storedRevision,revisionBeforeArchive+2);
  assert.equal(vm.runInContext('canArchive(2026*12+10)',context),false);
  assert.equal(storedRevision,3);assert.equal(stored.records['14-2027-3'].purchases[0].part,6);assert.equal(stored.records['14-2026-10'].manual,100);
+ assert.equal(vm.runInContext("visiblePeriods().length",context),12);
+ assert.equal(vm.runInContext("visiblePeriods().some(p=>p>=2027*12)",context),false);
+ assert.equal(vm.runInContext("(()=>{ $('#year').value='2027'; const showsNextInstallment=visiblePeriods().includes(2027*12+3); $('#year').value='2026'; return showsNextInstallment; })()",context),true);
  const initial=structuredClone(stored);
  fail=true;
  await vm.runInContext(`(async()=>{openEdit(14,10,2026);$('#manual').value='999';await $('#editform').onsubmit({preventDefault(){}})})()`,context);

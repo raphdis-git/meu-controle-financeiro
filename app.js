@@ -23,14 +23,18 @@ $('#month').innerHTML=months.map((m,i)=>`<option value="${i}">${m}</option>`).jo
 function periodLabel(p){return `${months[p%12]} de ${Math.floor(p/12)}`}
 function visiblePeriods(){
  const base=Number($('#year').value)*12;
- let end=base+11;
- for(const [k,c] of Object.entries(records)){const [,y,m]=k.split('-').map(Number);if((c.purchases.length||c.installment)&&y*12+m>=base)end=Math.max(end,y*12+m)}
- return Array.from({length:end-base+1},(_,i)=>base+i).filter(p=>$('#show-archived').checked||!archived.has(p));
+ const showArchived=$('#show-archived').checked;
+ return Array.from({length:12},(_,i)=>base+i).filter(p=>showArchived||!archived.has(p));
 }
 function canArchive(p){const entries=rows.filter(r=>r.group!==0).map(r=>[r,rec(r,p%12,Math.floor(p/12))]).filter(([r,c])=>exists(r,c));return entries.every(([,c])=>c.paid)}
 function archiveControl(){
  const p=Number($('#year').value)*12+selectedMonth,isArchived=archived.has(p),ready=canArchive(p);
  $('#archive-month').textContent=isArchived?'Reabrir mês':'Arquivar mês';$('#archive-month').disabled=!isArchived&&!ready;
+ const notice=$('#worksheet-archive-notice');
+ if(notice){
+  notice.hidden=!isArchived||$('#show-archived').checked;
+  if(!notice.hidden)$('#worksheet-archive-period').textContent=`${periodLabel(p)} está arquivado.`;
+ }
  $('#archive-message').textContent=isArchived?`${periodLabel(p)} está arquivado.`:ready?`Nenhuma conta ou fatura pendente em ${periodLabel(p)}. Deseja arquivar?`:`${periodLabel(p)}: quite todas as contas e faturas para arquivar.`;
 }
 function render(){

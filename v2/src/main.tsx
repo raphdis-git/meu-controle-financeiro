@@ -226,6 +226,13 @@ function App() {
             <p className="inline-help" id="inline-help" hidden={!inlineMode || view !== 'budget'}>
               Selecione uma conta. Use Enter para salvar ou Esc para cancelar.
             </p>
+            <div id="worksheet-archive-notice" className="worksheet-archive-notice" hidden>
+              <p id="worksheet-archive-period" role="status" />
+              <Button variant="outline" onClick={() => {
+                document.querySelector<HTMLInputElement>('#show-archived')?.click();
+                document.getElementById('month')?.focus();
+              }}>Mostrar meses arquivados</Button>
+            </div>
             <div className="tablewrap" tabIndex={0} role="region" aria-label="Planilha de planejamento mensal">
               <table id="budget" aria-label="Orçamento por conta e mês" onKeyDown={moveCell} onClickCapture={event => {
                 const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('button.cell') : null;
