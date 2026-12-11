@@ -59,7 +59,7 @@ function moveCell(event: KeyboardEvent<HTMLTableElement>) {
 }
 
 function App() {
-  const [view, setView] = useState<View>('budget');
+  const [view, setView] = useState<View>('summary');
   const [inlineMode, setInlineMode] = useState(false);
   const [compact, setCompact] = useState(false);
   const [dark, setDark] = useState(() => {
@@ -86,7 +86,10 @@ function App() {
 
   useEffect(() => {
     const workspace = document.getElementById('workspace')!;
-    const observer = new MutationObserver(() => setSignedIn(!workspace.hidden));
+    const observer = new MutationObserver(() => {
+      setSignedIn(!workspace.hidden);
+      if (workspace.hidden) setView('summary');
+    });
     observer.observe(workspace, { attributes: true, attributeFilter: ['hidden'] });
     setSignedIn(!workspace.hidden);
     const budgetObserver = new MutationObserver(() => setOverview(budget.readOverview()));
