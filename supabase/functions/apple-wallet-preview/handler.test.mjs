@@ -1,0 +1,18 @@
+import {walletPreviewHandler} from './handler.mjs';
+import assert from 'node:assert/strict';
+const token='test-only-token-'.repeat(3);
+const h=walletPreviewHandler(token);
+const create=(body, key=token, method='POST',type='application/json')=>new Request('https://example.invalid',{method,headers:{'x-integration-token':key,'content-type':type},...(method==='POST'?{body}: {})});
+const sample={merchant:'LOJA TESTE',amount:'R$ 150,00'};
+let r=await h(create(JSON.stringify(sample)));
+assert.equal(r.status,200); const j=await r.json();assert.equal(j.persisted,false);assert.equal(j.amount,sample.amount);assert.equal(j.installmentCount,null);
+assert.equal((await h(create(JSON.stringify({...sample,amount:150})))).status,200);
+assert.equal((await h(create(JSON.stringify(sample),'wrong'))).status,401);
+assert.equal((await h(create(JSON.stringify({...sample,merchant:''})))).status,422);
+assert.equal((await h(create(JSON.stringify({...sample,amount:''})))).status,422);
+assert.equal((await h(create('not json'))).status,400);
+assert.equal((await h(create('x'.repeat(4097)))).status,413);
+assert.equal((await h(create('',token,'GET'))).status,405);
+assert.equal((await h(create(JSON.stringify(sample),token,'POST','text/plain'))).status,415);
+assert.equal((await walletPreviewHandler(undefined)(create(JSON.stringify(sample)))).status,503);
+console.log('10 checks passed');
