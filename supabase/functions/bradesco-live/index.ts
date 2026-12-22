@@ -1,12 +1,10 @@
 import {liveHandler} from './live-handler.mjs';
 const env=(key:string)=>Deno.env.get(key);
-let cycles=[];
-try{ cycles=JSON.parse(env('BRADESCO_LIVE_CYCLES')??'[]'); }catch{/* no automatic posting */}
 const config={
  enabled:env('BRADESCO_LIVE_ENABLED')==='true',
  autoApply:env('BRADESCO_LIVE_AUTO_APPLY')==='true',
  owner:env('BRADESCO_LIVE_OWNER_ID'),row:env('BRADESCO_LIVE_ROW_ID'),
- startDate:env('BRADESCO_LIVE_START_DATE'),cycles,
+ startDate:env('BRADESCO_LIVE_START_DATE'),
  token:env('BRADESCO_LIVE_TOKEN'),sender:env('BRADESCO_LIVE_SENDER'),
  cardLast4:env('BRADESCO_LIVE_CARD_LAST4'),
 };

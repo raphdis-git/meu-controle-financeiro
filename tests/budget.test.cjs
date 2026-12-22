@@ -431,6 +431,15 @@ for(const file of ['app.js','persistence.js'])vm.runInContext(fs.readFileSync(pa
  await saveBill();
  assert.deepEqual(stored.records['19-2041-0'].purchases,[]);
  assert.deepEqual(stored.records['19-2041-1'],futureInvoice);
+ // Closing dates are optional, local to each card and month, and can be saved on historical invoices.
+ await vm.runInContext(`(async()=>{openEdit(19,0,2041);$('#invoice-close').value='2040-12-29';$('#due').value='2041-01-10';await $('#editform').onsubmit({preventDefault(){}});await loadBudget(currentUser);openEdit(19,0,2041)})()`,context);
+ assert.equal(elements['#invoice-close'].value,'2040-12-29');
+ assert.equal(stored.records['19-2041-0'].invoiceCloseDate,'2040-12-29');
+ assert.equal(stored.records['19-2041-1'].invoiceCloseDate,undefined);
+ const beforeBadClose=structuredClone(stored);
+ elements['#invoice-close'].value='2041-01-11';await saveBill();assert.deepEqual(stored,beforeBadClose);assert.match(elements['#error'].textContent,/posterior/);
+ elements['#invoice-close'].value='2040-02-30';await saveBill();assert.deepEqual(stored,beforeBadClose);assert.match(elements['#error'].textContent,/válida/);
+ elements['#invoice-close'].value='';await saveBill();assert.equal(stored.records['19-2041-0'].invoiceCloseDate,undefined);
  await vm.runInContext('acceptSession(null)',context);assert.equal(vm.runInContext('Object.keys(records).length',context),0);
  console.log('PASS: durable roundtrip, payment, archive/reopen, cross-year installments, scoped deletion, failure rollback, conflict handling and logout isolation.');
 })().catch(e=>{console.error(e);process.exitCode=1});
